@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#176b42">
+  <meta name="description" content="Aplikasi Pembayaran Syahriyyah Pondok Pesantren Al-Qur'an Khoirul Huda">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <title>KH PAY – Pembayaran Syahriyyah</title>
+  <style>
+    *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;font-family:Arial,sans-serif;background:#f3f7f3;color:#183326}
+    .app{height:100dvh;display:flex;flex-direction:column}.top{height:54px;flex:none;background:#176b42;color:#fff;display:flex;align-items:center;justify-content:center;gap:9px;font-weight:700;letter-spacing:.4px;padding:0 12px;padding-top:env(safe-area-inset-top)}
+    .mark{width:28px;height:28px;border:1.5px solid #e6c76a;border-radius:9px;display:grid;place-items:center;color:#f4d77e;font-size:15px}
+    .frame-wrap{position:relative;flex:1;min-height:0;background:#f3f7f3}.frame-wrap iframe{border:0;width:100%;height:100%;display:block;background:#f3f7f3}
+    .loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;background:#f3f7f3;z-index:2;color:#176b42;font-size:14px;line-height:1.6;pointer-events:none}
+    .loading small{display:block;color:#66756d;margin-top:6px}.bottom{flex:none;text-align:center;padding:7px 10px calc(7px + env(safe-area-inset-bottom));font-size:10px;color:#66756d;background:#fff;border-top:1px solid #e4ece5}
+    @media(min-width:800px){.app{max-width:1000px;margin:auto;height:100dvh;box-shadow:0 0 24px #18332618}.top{height:60px}}
+  </style>
+</head>
+<body>
+<div class="app">
+  <div class="top"><span class="mark">KH</span><span>KH PAY · KHOIRUL HUDA</span></div>
+  <main class="frame-wrap">
+    <div class="loading" id="loading">Membuka aplikasi pembayaran…<small>Mohon tunggu, sedang menghubungkan database.</small></div>
+    <iframe id="paymentApp" title="Aplikasi Pembayaran Syahriyyah" src="https://script.google.com/macros/s/AKfycbzHn8LkofDwlIeyUJDpzI1DjEk-eCrY-yz9bgCmQdrtY-FV7Jzs2Lmb_XmMcdJ3ERHrvg/exec" allow="clipboard-read; clipboard-write"></iframe>
+  </main>
+  <div class="bottom">Yayasan Pondok Pesantren Al-Qur'an Khoirul Huda</div>
+</div>
+<script>
+  const frame=document.getElementById('paymentApp');
+  frame.addEventListener('load',()=>{document.getElementById('loading').style.display='none';});
+  if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}
+</script>
+</body>
+</html>

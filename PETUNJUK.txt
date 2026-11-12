@@ -1,0 +1,42 @@
+KH PAY – PAKET PWA
+
+ISI PAKET
+- index.html: layar aplikasi PWA yang membuka Web App Apps Script di dalam frame.
+- manifest.webmanifest: identitas aplikasi dan pengaturan instalasi.
+- sw.js: cache hanya file tampilan/ikon; tidak menyimpan data pembayaran.
+- icons/: ikon aplikasi.
+
+CARA MEMASANG DI GITHUB PAGES
+1. Ekstrak ZIP ini di laptop.
+2. Buka GitHub dan buat repository baru bernama kh-pay (Public).
+3. Upload seluruh ISI folder KH_PAY_PWA ke bagian utama/root repository, bukan folder pembungkusnya.
+4. Buka Settings > Pages.
+5. Pada Build and deployment, pilih Deploy from a branch.
+6. Branch: main; Folder: /(root); klik Save.
+7. Tunggu sampai GitHub Pages menampilkan alamat website, biasanya https://USERNAME.github.io/kh-pay/.
+8. Buka alamat itu di Chrome Android, pilih menu titik tiga > Install app / Tambahkan ke layar utama.
+
+PENTING – PENGATURAN APPS SCRIPT
+Agar halaman Apps Script dapat ditampilkan di dalam layar PWA, fungsi doGet() pada Code.gs perlu mengembalikan HtmlOutput dengan:
+.setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL)
+
+JANGAN mengubah pengaturan Execute as tanpa menguji ulang penyimpanan. Saat ini web app tetap memakai deployment Apps Script yang sudah berjalan.
+
+KEAMANAN
+- PWA ini hanya pembungkus/tampilan pemasangan; proses pembayaran tetap dilakukan oleh Apps Script.
+- Service worker hanya menyimpan file shell dan ikon, tidak menyimpan data transaksi.
+- Pengaturan akses deployment Apps Script "Anyone with Google account" bukan pembatasan hanya untuk dua alamat Gmail tertentu. Jangan anggap itu sebagai allowlist email.
+- Untuk akses eksklusif Aa dan petugas, perlu tahap autentikasi email yang diverifikasi di server. Jangan menaruh password, token rahasia, atau kunci API di index.html.
+
+Jika layar PWA menampilkan pesan tidak dapat ditampilkan, buka URL /exec langsung di Chrome dan periksa apakah deployment Apps Script masih aktif serta izin aksesnya sesuai.
+
+FILE Code.gs
+Paket ini menyertakan Code.gs yang disesuaikan dengan ID spreadsheet yang Aa berikan dan menambahkan izin frame untuk pembungkus PWA.
+Jika Apps Script saat ini memang terhubung ke spreadsheet yang benar, perubahan openById tetap menunjuk ke file yang sama.
+Cara menerapkan:
+1. Buka project Apps Script KH PAY.
+2. Buka Code.gs, ganti seluruh isinya dengan Code.gs dari paket ini.
+3. Pastikan file HTML Apps Script tetap bernama Index dan isinya tetap menggunakan Index.html yang sudah ada (bukan index.html PWA).
+4. Simpan.
+5. Deploy > Manage deployments > Edit (ikon pensil) > Version: New version > Deploy.
+6. Jangan membuat deployment baru agar URL /exec yang sudah dipakai tetap sama.
