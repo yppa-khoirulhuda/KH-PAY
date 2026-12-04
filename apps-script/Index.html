@@ -2194,10 +2194,21 @@ function loadPaymentStatus(){
   secureRun().withSuccessHandler(d=>{
     paymentStatusRows=d.rows||[];
     $('statusTotal').textContent=Number(d.totalSantri||0).toLocaleString('id-ID');
-    $('statusPaid').textContent=Number(d.lunas||0).toLocaleString('id-ID');
+    const hasBillData=!!d.hasBillData;
+    $('statusPaidLabel').textContent=hasBillData?'Lunas':'Santri dengan Pembayaran';
+    $('statusPaid').textContent=Number(hasBillData?d.lunas:d.adaPembayaran||0).toLocaleString('id-ID');
+    $('statusPartialCard').style.display=hasBillData?'':'none';
+    $('statusUnpaidCard').style.display=hasBillData?'':'none';
+    $('statusBilledCard').style.display=hasBillData?'':'none';
+    $('statusRemainingCard').style.display=hasBillData?'':'none';
+    $('statusBilledLabel').textContent='Total Tagihan Jatuh Tempo';
+    $('statusBilled').textContent=hasBillData?rupiah(d.totalTagihan):'Tidak ditetapkan';
+    $('statusAmountLabel').textContent=hasBillData?'Sudah Terbayar':'Nominal Penerimaan Tercatat';
+    $('statusAmount').textContent=rupiah(d.totalDibayar);
+    $('statusRemainingLabel').textContent='Sisa Tagihan';
+    $('statusRemaining').textContent=hasBillData?rupiah(d.totalSisaTagihan):'Tidak ditetapkan';
     $('statusPartial').textContent=Number(d.belumLunas||0).toLocaleString('id-ID');
     $('statusUnpaid').textContent=Number(d.belumBayar||0).toLocaleString('id-ID');
-    $('statusAmount').textContent=rupiah(d.totalDibayar);
     $('statusExplanation').textContent=d.keterangan||'';
     renderPaymentStatus();
   }).withFailureHandler(e=>{$('paymentStatusTable').textContent='Gagal menghitung status: '+e.message;}).getPaymentStatusReport(filters);
@@ -2207,33 +2218,54 @@ function renderPaymentStatus(){
   const statusFilter=$('statusBayar').value;
   const rows=paymentStatusRows.filter(r=>{
     const matchText=(r.id+' '+r.nama+' '+r.unit+' '+r.kelas).toLowerCase().includes(q);
-    const sudahBayar=(Number(r.dibayar)||0)>0;
-    const matchStatus=!statusFilter ||
-      (statusFilter==='SUDAH' ? (sudahBayar && r.status!=='GRATIS') :
-       statusFilter==='BELUM' ? r.status==='Belum Bayar' :
-       statusFilter==='GRATIS' ? r.status==='GRATIS' : true);
-    return matchText && matchStatus;
+    let matchStatus=true;
+    switch(statusFilter){
+      case 'LUNAS': matchStatus=r.status==='Lunas'; break;
+      case 'PARTIAL': matchStatus=r.status==='Belum Lunas'; break;
+      case 'UNPAID': matchStatus=r.status==='Belum Bayar'; break;
+      case 'NOT_DUE': matchStatus=r.status==='Belum Jatuh Tempo'; break;
+      case 'GRATIS': matchStatus=r.status==='GRATIS'; break;
+      case 'HAS_TX': matchStatus=r.status==='Ada Pembayaran'||r.status==='Sudah Bayar'; break;
+      case 'NO_TX': matchStatus=r.status==='Belum Ada Pembayaran'; break;
+    }
+    return matchText&&matchStatus;
   });
 
-  const paidCount=rows.filter(r=>r.status==='Lunas'||r.status==='Sudah Bayar').length;
+  const paidCount=rows.filter(r=>r.status==='Lunas').length;
   const partialCount=rows.filter(r=>r.status==='Belum Lunas').length;
   const unpaidCount=rows.filter(r=>r.status==='Belum Bayar').length;
+  const notDueCount=rows.filter(r=>r.status==='Belum Jatuh Tempo').length;
   const freeCount=rows.filter(r=>r.status==='GRATIS').length;
-  $('statusListCaption').textContent=
-    `Menampilkan ${rows.length} santri: ${paidCount} sudah bayar/lunas, ${partialCount} belum lunas, ${unpaidCount} belum bayar, ${freeCount} gratis.`;
+  const hasPaymentCount=rows.filter(r=>r.status==='Ada Pembayaran'||r.status==='Sudah Bayar').length;
+  const noPaymentCount=rows.filter(r=>r.status==='Belum Ada Pembayaran').length;
+  const hasBillData=$('statusJenis').value==='Pembayaran Syahriyyah';
+  $('statusListCaption').textContent=hasBillData
+    ? `Menampilkan ${rows.length} santri: ${paidCount} lunas, ${partialCount} belum lunas, ${unpaidCount} belum bayar, ${notDueCount} belum jatuh tempo, ${freeCount} gratis.`
+    : `Menampilkan ${rows.length} santri: ${hasPaymentCount} memiliki pembayaran tercatat, ${noPaymentCount} belum ada transaksi.`;
 
   if(!rows.length){
     $('paymentStatusTable').innerHTML='<p class="desc">Tidak ada nama santri yang sesuai pencarian dan kategori status.</p>';
     return;
   }
 
-  $('paymentStatusTable').innerHTML='<table><thead><tr><th>No.</th><th>ID Santri</th><th>Nama Santri</th><th>Unit</th><th>Kelas</th><th>Tarif Syahriyyah</th><th>Jumlah Bulan Dibayar</th><th>Rincian Bulan</th></tr></thead><tbody>'+rows.map((r,i)=>{
+  $('paymentStatusTable').innerHTML='<table class="tagihan-table"><thead><tr><th>No.</th><th>ID / Nama Santri</th><th>Unit / Kelas</th><th>Tarif / Bulan</th><th>Total Tagihan</th><th>Terbayar</th><th>Sisa Tagihan</th><th>Status</th><th>Rincian</th></tr></thead><tbody>'+rows.map((r,i)=>{
     const monthDetails=(r.rincianBulan||[]).map(m=>{
-      const monthClass=m.status==='Lunas'||m.status==='Sudah Bayar'?'month-chip paid':(m.status==='Belum Lunas'?'month-chip partial':(m.status==='GRATIS'?'month-chip paid':'month-chip'));
-      const amountText=m.nominal>0?`<br>${rupiah(m.nominal)}`:'';
+      const monthClass=m.status==='Lunas'||m.status==='Ada Pembayaran'||m.status==='Sudah Bayar'||m.status==='GRATIS'
+        ?'month-chip paid'
+        :m.status==='Belum Lunas'?'month-chip partial'
+          :m.status==='Belum Jatuh Tempo'?'month-chip due':'month-chip';
+      const amountText=Number(m.nominal)>0?'<br>'+rupiah(m.nominal):'';
       return `<div class="${monthClass}"><b>${esc(m.bulan)}</b><br>${esc(m.status)}${amountText}</div>`;
     }).join('');
-    return `<tr><td>${i+1}</td><td>${esc(r.id)}</td><td>${esc(r.nama)}</td><td>${esc(r.unit)}</td><td>${esc(r.kelas)}</td><td>${rupiah(r.tarif)}</td><td><b>${(r.rincianBulan||[]).filter(m=>m.status==='Lunas'||m.status==='Sudah Bayar').length} / 12 bulan</b></td><td><details class="month-details"><summary>Lihat 12 bulan</summary><div class="month-grid">${monthDetails}</div></details><button type="button" class="btn secondary small" style="margin-top:8px" onclick="printIndividualPaymentStatus('${esc(r.id)}')">Cetak Status</button></td></tr>`;
+    const statusClass=r.status==='Lunas'||r.status==='Ada Pembayaran'||r.status==='Sudah Bayar'
+      ?'paid':r.status==='Belum Lunas'?'partial'
+        :r.status==='GRATIS'?'free'
+          :r.status==='Belum Jatuh Tempo'?'due':'unpaid';
+    const tariffText=r.tarif===null||r.tarif===undefined?'—':rupiah(r.tarif);
+    const billedText=r.totalTagihan===null||r.totalTagihan===undefined?'—':rupiah(r.totalTagihan);
+    const remainingText=r.sisaTagihan===null||r.sisaTagihan===undefined?'—':rupiah(r.sisaTagihan);
+    const periodText=r.bulanDitagihkan>0?`${r.bulanLunas||0}/${r.bulanDitagihkan} bulan lunas`:'';
+    return `<tr><td>${i+1}</td><td><b>${esc(r.nama)}</b><br><small>${esc(r.id)}</small></td><td>${esc(r.unit)}<br><small>${esc(r.kelas)}</small></td><td>${tariffText}</td><td>${billedText}${periodText?'<br><small>'+periodText+'</small>':''}</td><td><b>${rupiah(r.dibayar)}</b></td><td><b>${remainingText}</b></td><td><span class="status-pill ${statusClass}">${esc(r.status)}</span></td><td><details class="month-details"><summary>Lihat Juli–Juni</summary><div class="month-grid">${monthDetails}</div></details><button type="button" class="btn secondary small" style="margin-top:8px" onclick="printIndividualPaymentStatus('${esc(r.id)}')">Cetak Status</button></td></tr>`;
   }).join('')+'</tbody></table>';
 }
 
