@@ -436,6 +436,9 @@ function savePaymentType_(data) {
       if (hasHistory && (name !== oldName || scheme !== oldScheme || year !== oldYear)) {
         throw new Error('Nama, skema, atau tahun jenis pembayaran tidak dapat diubah karena sudah memiliki transaksi. Nonaktifkan jenis lama dan buat jenis baru agar riwayat tetap akurat.');
       }
+      if (hasHistory && tariff !== (Number(oldRow[4]) || 0)) {
+        throw new Error('Tarif umum tidak dapat diubah karena jenis pembayaran ini sudah memiliki transaksi. Gunakan tarif khusus sebelum ada transaksi atau tetapkan tarif pada tahun pelajaran baru.');
+      }
       const rowNumber = editingIndex + 2;
       const created = oldRow[7] || now;
       master.getRange(rowNumber, 1, 1, 9).setValues([[
@@ -498,30 +501,58 @@ function saveStudentPaymentRate_(data) {
     const rows = rates.getLastRow() >= 2
       ? rates.getRange(2, 1, rates.getLastRow() - 1, 10).getValues()
       : [];
-    const now = new Date();
-    const results = activeStudents.map(student => {
+    const ss = getSpreadsheet_();
+    const log = ss.getSheetByName(TRANSACTION_SHEET);
+    const transactions = log && log.getLastRow() >= 2
+      ? log.getRange(2, 1, log.getLastRow() - 1, 14).getValues()
+      : [];
+
+    // Validasi seluruh pilihan terlebih dahulu agar proses multi-santri tidak parsial.
+    const plans = activeStudents.map(student => {
       const index = rows.findIndex(r =>
         String(r[1]) === student.id && String(r[3]) === paymentId && String(r[5]) === year
       );
+      const previousTariff = index >= 0
+        ? Number(rows[index][6]) || 0
+        : (type.nama === 'Pembayaran Syahriyyah' && Number(type.tarifUmum) === 0
+            ? Number(student.tarif) || 0 : Number(type.tarifUmum) || 0);
+      const hasHistory = transactions.some(r => {
+        if (String(r[2] || '').trim() !== student.id ||
+            String(r[12] || getDefaultAcademicYear_()).trim() !== year) return false;
+        let rowType = String(r[10] || '').trim();
+        const rowMonth = String(r[6] || '').trim();
+        if (!rowType && MONTH_COLUMNS[rowMonth]) rowType = 'Pembayaran Syahriyyah';
+        return rowType === type.nama;
+      });
+      if (hasHistory && previousTariff !== tariff) {
+        throw new Error('Tarif ' + type.nama + ' untuk ' + student.nama +
+          ' tidak dapat diubah karena sudah ada transaksi. Riwayat pembayaran harus tetap memakai tarif saat transaksi dicatat.');
+      }
+      return {student, index};
+    });
+
+    const now = new Date();
+    plans.forEach(plan => {
+      const student = plan.student;
       const row = [
-        index >= 0 ? String(rows[index][0]) : 'RATE-' + Utilities.getUuid().replace(/-/g, '').slice(0, 12).toUpperCase(),
+        plan.index >= 0 ? String(rows[plan.index][0]) : 'RATE-' + Utilities.getUuid().replace(/-/g, '').slice(0, 12).toUpperCase(),
         student.id, student.nama, type.id, type.nama, year, tariff,
         free ? 'GRATIS' : 'KHUSUS', String(data.keterangan || '').trim(), now
       ];
-      if (index >= 0) {
-        rates.getRange(index + 2, 1, 1, 10).setValues([row]);
-        rows[index] = row;
+      if (plan.index >= 0) {
+        rates.getRange(plan.index + 2, 1, 1, 10).setValues([row]);
+        rows[plan.index] = row;
       } else {
         rates.appendRow(row);
         rows.push(row);
       }
-      return student.nama;
     });
+
     return {
-      ok: true, count: results.length,
+      ok: true, count: plans.length,
       message: free
-        ? results.length + ' santri berhasil ditetapkan GRATIS untuk pembayaran ' + type.nama + '.'
-        : 'Tarif khusus berhasil diterapkan kepada ' + results.length + ' santri untuk pembayaran ' + type.nama + '.'
+        ? plans.length + ' santri berhasil ditetapkan GRATIS untuk pembayaran ' + type.nama + '.'
+        : 'Tarif khusus berhasil diterapkan kepada ' + plans.length + ' santri untuk pembayaran ' + type.nama + '.'
     };
   } finally {
     lock.releaseLock();
@@ -535,6 +566,20 @@ function deleteStudentPaymentRate_(rateId) {
   const values = rates.getRange(2, 1, rates.getLastRow() - 1, 10).getValues();
   const index = values.findIndex(r => String(r[0]) === rateId);
   if (index < 0) throw new Error('Penyesuaian tarif tidak ditemukan.');
+  const rate = values[index];
+  const log = getSpreadsheet_().getSheetByName(TRANSACTION_SHEET);
+  const transactions = log && log.getLastRow() >= 2
+    ? log.getRange(2, 1, log.getLastRow() - 1, 14).getValues()
+    : [];
+  const hasHistory = transactions.some(r => {
+    if (String(r[2] || '').trim() !== String(rate[1]) ||
+        String(r[12] || getDefaultAcademicYear_()).trim() !== String(rate[5])) return false;
+    let rowType = String(r[10] || '').trim();
+    const rowMonth = String(r[6] || '').trim();
+    if (!rowType && MONTH_COLUMNS[rowMonth]) rowType = 'Pembayaran Syahriyyah';
+    return rowType === String(rate[4] || '');
+  });
+  if (hasHistory) throw new Error('Penyesuaian tarif tidak dapat dihapus karena sudah ada transaksi. Perubahan akan mengubah perhitungan riwayat pembayaran.');
   rates.deleteRow(index + 2);
   return {ok: true, message: 'Penyesuaian tarif dihapus. Santri kembali mengikuti tarif umum.'};
 }
