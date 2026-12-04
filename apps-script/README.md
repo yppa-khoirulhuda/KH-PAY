@@ -22,19 +22,16 @@ Jumlah kwitansi dihitung berdasarkan nomor kwitansi unik. Jika satu kwitansi ber
 
 ## Monitoring Tagihan Santri
 Menu ini berbeda dari Laporan Transaksi. Fungsinya memantau kewajiban Syahriyyah per santri:
-- Total tagihan yang sudah jatuh tempo.
-- Jumlah yang sudah terbayar.
-- Pembayaran di muka untuk bulan yang belum jatuh tempo.
-- Sisa tagihan.
-- Status Lunas, Belum Lunas, Belum Bayar, Belum Jatuh Tempo, Dibayar di Muka, atau GRATIS.
-- Rincian status untuk bulan Juli sampai Juni.
+- Status, tagihan, pembayaran, dan sisa untuk satu bulan penilaian.
+- Jika filter bulan dibiarkan otomatis, bulan penilaian mengikuti bulan kalender saat ini. Jika filter bulan dipilih, sistem menilai bulan pilihan tersebut.
+- Rincian status untuk bulan Juli sampai Juni tetap ditampilkan terpisah.
 
 Aturan perhitungan:
-- Untuk tahun pelajaran yang sedang berjalan, hanya bulan sampai bulan kalender saat ini yang dihitung jatuh tempo. Contoh: pada Desember, Juli–Desember dihitung jatuh tempo; Januari–Juni belum jatuh tempo.
-- Untuk tahun pelajaran lampau, seluruh 12 bulan dihitung jatuh tempo.
-- Status Lunas hanya diberikan jika semua bulan yang sudah jatuh tempo pada filter telah dibayar penuh.
-- Bulan mendatang yang dibayar lebih awal ditampilkan sebagai Dibayar di Muka dan tidak dicampur dengan sisa tagihan bulan yang sudah jatuh tempo.
-- Untuk jenis Lainnya atau Semua Jenis, aplikasi hanya menampilkan penerimaan yang tercatat. Total tagihan dan sisa tidak ditampilkan karena kategori biaya bebas saat ini belum memiliki tarif baku per santri.
+- Status Lunas berarti tarif untuk satu bulan penilaian telah dibayar penuh; tidak perlu melunasi seluruh bulan sampai Juni.
+- Untuk tahun pelajaran lampau, bulan penilaian tetap dihitung sebagai bulan jatuh tempo.
+- Untuk tahun pelajaran yang sedang berjalan, bulan sebelum bulan berjalan dianggap sudah jatuh tempo pada rincian per bulan; bulan setelahnya belum jatuh tempo.
+- Pembayaran bulan mendatang yang dipilih secara eksplisit ditampilkan sebagai Dibayar di Muka dan tidak dicampur dengan tagihan bulan penilaian.
+- Untuk jenis Lainnya atau Semua Jenis, status dan penerimaan mengikuti bulan penilaian, tetapi total tagihan dan sisa tidak ditampilkan karena kategori biaya bebas belum memiliki tarif baku per santri.
 
 ## Pembayaran
 - Syahriyyah mendukung pembayaran beberapa bulan dalam satu kwitansi.
