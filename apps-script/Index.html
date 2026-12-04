@@ -1180,7 +1180,7 @@ function loadPaymentManagement(){
     const years=paymentManagementData.years||[];
     $('paymentTypeYear').innerHTML=years.map(y=>'<option value="'+esc(y)+'">'+esc(y)+'</option>').join('');
     $('paymentTypeYear').value=paymentManagementData.defaultYear||'';
-    $('ratePaymentType').innerHTML=(paymentManagementData.types||[]).map(t=>'<option value="'+esc(t.id)+'" '+(t.status==='Aktif'?'':'disabled')+'>'+esc(t.nama)+' — '+esc(t.tahunPelajaran)+(t.status==='Aktif'?'':' · NONAKTIF')+'</option>').join('');
+    $('ratePaymentType').innerHTML='<option value="">Pilih jenis pembayaran</option>'+(paymentManagementData.types||[]).map(t=>'<option value="'+esc(t.id)+'" '+(t.status==='Aktif'?'':'disabled')+'>'+esc(t.nama)+' — '+esc(t.tahunPelajaran)+(t.status==='Aktif'?'':' · NONAKTIF')+'</option>').join('');
     $('rateStudent').innerHTML='<option value="">Pilih santri</option>'+(paymentManagementData.students||[]).map(s=>'<option value="'+esc(s.id)+'">'+esc(s.nama)+' · '+esc(s.unit)+' · '+esc(s.kelas)+'</option>').join('');
     renderPaymentManagementTables();
     updateRateAcademicYear();
