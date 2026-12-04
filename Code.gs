@@ -731,34 +731,56 @@ function formatOtherPaymentSheet_(recap) {
 function savePayment_(data) {
   if (!data) throw new Error('Data pembayaran kosong.');
   const jenis = String(data.jenisPembayaran || '').trim();
-  const isSyahriyyah = jenis === 'Pembayaran Syahriyyah';
   const isLainnya = jenis === 'Lainnya';
-  if (!isSyahriyyah && !isLainnya) throw new Error('Pilih jenis pembayaran terlebih dahulu.');
+  const tahunPelajaran = String(data.tahunPelajaran || '').trim();
+  const keterangan = String(data.keterangan || '').trim();
 
   ['tanggal', 'identitas', 'metode', 'penerima', 'tahunPelajaran'].forEach(k => {
     if (!String(data[k] || '').trim()) throw new Error('Mohon lengkapi semua kolom wajib.');
   });
+  if (!/^20\d{2}\/20\d{2}$/.test(tahunPelajaran)) throw new Error('Tahun pelajaran tidak valid.');
 
-  const tahunPelajaran = String(data.tahunPelajaran || '').trim();
-  if (!/^20\d{2}\/20\d{2}$/.test(tahunPelajaran)) throw new Error('Pilih tahun pelajaran yang valid.');
-  const keterangan = String(data.keterangan || '').trim();
+  const key = String(data.identitas).trim().toLowerCase();
+  const santri = getSantriList_().find(s =>
+    s.id.toLowerCase() === key || s.nama.toLowerCase() === key
+  );
+  if (!santri) throw new Error('Santri tidak ditemukan atau berstatus Nonaktif.');
+
+  let paymentType = null;
+  if (!isLainnya) {
+    const paymentId = String(data.paymentTypeId || '').trim();
+    paymentType = readPaymentMasterRows_().find(t =>
+      (paymentId && t.id === paymentId) || (!paymentId && t.nama === jenis && t.tahunPelajaran === tahunPelajaran)
+    );
+    if (!paymentType || paymentType.nama !== jenis) throw new Error('Jenis pembayaran tidak ditemukan. Muat ulang daftar jenis pembayaran.');
+    if (paymentType.status !== 'Aktif') throw new Error('Jenis pembayaran ini sudah dinonaktifkan.');
+    if (paymentType.nama !== 'Pembayaran Syahriyyah' && paymentType.tahunPelajaran !== tahunPelajaran) {
+      throw new Error('Tahun pelajaran tidak sesuai dengan jenis pembayaran yang dipilih.');
+    }
+  }
+
+  const isMonthly = !isLainnya && paymentType.skema === 'Bulanan';
+  const isSyahriyyah = !isLainnya && paymentType.nama === 'Pembayaran Syahriyyah';
+  const tariffInfo = !isLainnya
+    ? getEffectiveStudentPaymentRate_(santri, paymentType, tahunPelajaran)
+    : null;
+  const tariff = tariffInfo ? Number(tariffInfo.tarif) || 0 : 0;
+
   let rincianLainnya = [];
-
   let allocations = [];
   let nominal = 0;
-  if (isSyahriyyah) {
+
+  if (isMonthly) {
     if (Array.isArray(data.rincianBulan) && data.rincianBulan.length) {
       allocations = data.rincianBulan.map(item => ({
         bulan: String(item && item.bulan || '').trim(),
         nominal: Number(item && item.nominal)
       }));
     } else {
-      // Kompatibilitas dengan formulir lama yang hanya mengirim satu bulan.
       const legacyMonth = String(data.bulan || '').trim();
       allocations = [{bulan: legacyMonth, nominal: Number(data.nominal)}];
     }
-
-    if (!allocations.length) throw new Error('Pilih minimal satu bulan Syahriyyah.');
+    if (!allocations.length) throw new Error('Pilih minimal satu bulan pembayaran.');
     const seenMonths = {};
     allocations.forEach(item => {
       if (!MONTH_COLUMNS[item.bulan]) throw new Error('Bulan pembayaran tidak valid: ' + item.bulan);
@@ -769,7 +791,7 @@ function savePayment_(data) {
       }
       nominal += item.nominal;
     });
-  } else {
+  } else if (isLainnya) {
     if (Array.isArray(data.rincianLainnya) && data.rincianLainnya.length) {
       if (data.rincianLainnya.length > 30) throw new Error('Maksimal 30 jenis pembayaran dalam satu kwitansi.');
       rincianLainnya = data.rincianLainnya.map(item => ({
@@ -777,10 +799,8 @@ function savePayment_(data) {
         nominal: Number(item && item.nominal)
       }));
     } else {
-      // Kompatibilitas dengan formulir lama: satu keterangan dan satu nominal.
       rincianLainnya = [{jenis: keterangan, nominal: Number(data.nominal)}];
     }
-
     if (!rincianLainnya.length) throw new Error('Tambahkan minimal satu jenis pembayaran lainnya.');
     const seenTypes = {};
     rincianLainnya.forEach(item => {
@@ -794,53 +814,80 @@ function savePayment_(data) {
       seenTypes[duplicateKey] = true;
       nominal += item.nominal;
     });
+  } else {
+    nominal = Number(data.nominal);
+    if (!Number.isFinite(nominal) || nominal <= 0) throw new Error('Nominal pembayaran harus lebih dari 0.');
   }
 
   const ss = getSpreadsheet_();
   const sh = getSourceSheet_();
-  const key = String(data.identitas).trim().toLowerCase();
-  const santri = getSantriList_().find(s => s.id.toLowerCase() === key || s.nama.toLowerCase() === key);
-  if (!santri) throw new Error('Santri tidak ditemukan atau berstatus Nonaktif.');
-
   const lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
     const defaultYear = getDefaultAcademicYear_();
     const updatesCurrentYearSummary = isSyahriyyah && tahunPelajaran === defaultYear;
-
-    // Periksa ulang status bulan di dalam lock. Ini mencegah dua petugas
-    // menyimpan bulan yang sama hampir bersamaan (double payment).
     let balancesByMonth = {};
-    if (isSyahriyyah) {
-      const statusReport = getPaymentStatusReport_({
-        tahunPelajaran: tahunPelajaran,
-        jenis: 'Pembayaran Syahriyyah'
-      });
-      const studentStatus = (statusReport.rows || []).find(row => String(row.id) === String(santri.id));
-      if (!studentStatus) throw new Error('Status pembayaran santri tidak ditemukan. Muat ulang data santri.');
+    let totalAlreadyPaid = 0;
 
-      (studentStatus.rincianBulan || []).forEach(monthRow => {
-        balancesByMonth[monthRow.bulan] = {
-          dibayar: Number(monthRow.nominalSyahriyyah) || 0,
-          tarif: Number(studentStatus.tarif) || 0
-        };
+    // Pemeriksaan di dalam lock mencegah pembayaran ganda dan kelebihan bayar.
+    const existingLog = ss.getSheetByName(TRANSACTION_SHEET);
+    const existingRows = existingLog && existingLog.getLastRow() >= 2
+      ? existingLog.getRange(2, 1, existingLog.getLastRow() - 1, 14).getValues()
+      : [];
+
+    if (isMonthly) {
+      Object.keys(MONTH_COLUMNS).forEach(month => {
+        balancesByMonth[month] = {dibayar: 0, tarif};
+      });
+      existingRows.forEach(r => {
+        const rowId = String(r[2] || '').trim();
+        let rowType = String(r[10] || '').trim();
+        const rowMonth = String(r[6] || '').trim();
+        if (!rowType && MONTH_COLUMNS[rowMonth]) rowType = 'Pembayaran Syahriyyah';
+        const rowYear = String(r[12] || defaultYear).trim();
+        if (rowId !== santri.id || rowType !== jenis || rowYear !== tahunPelajaran) return;
+        const month = rowMonth;
+        if (MONTH_COLUMNS[month]) {
+          balancesByMonth[month].dibayar += Number(r[7]) || 0;
+        }
       });
 
+      if (isSyahriyyah && tahunPelajaran === defaultYear) {
+        const source = getSourceSheet_();
+        const legacy = source.getRange(santri.row, MONTH_COLUMNS.Juli, 1, 12).getValues()[0];
+        Object.keys(MONTH_COLUMNS).forEach((month, index) => {
+          const oldAmount = Number(String(legacy[index] || 0).replace(/[^0-9.-]/g, '')) || 0;
+          if (oldAmount > balancesByMonth[month].dibayar) {
+            balancesByMonth[month].dibayar = oldAmount;
+          }
+        });
+      }
+
+      if (tariff <= 0) throw new Error('Santri mendapat tarif GRATIS untuk ' + jenis + '. Pembayaran tidak dapat dicatat.');
       allocations.forEach(item => {
-        const balance = balancesByMonth[item.bulan] || {dibayar: 0, tarif: Number(santri.tarif) || 0};
-        const tariff = Number(balance.tarif) || 0;
+        const balance = balancesByMonth[item.bulan] || {dibayar: 0, tarif};
         const paid = Number(balance.dibayar) || 0;
-        if (tariff <= 0) {
-          throw new Error('Bulan ' + item.bulan + ' tidak dapat dibayar karena santri tercatat GRATIS.');
-        }
-        if (paid >= tariff) {
-          throw new Error('Pembayaran ' + item.bulan + ' sudah LUNAS. Bulan tersebut tidak dapat dibayar kembali.');
-        }
+        if (paid >= tariff) throw new Error('Tagihan ' + jenis + ' bulan ' + item.bulan + ' sudah LUNAS.');
         const remaining = Math.max(0, tariff - paid);
         if (item.nominal > remaining) {
-          throw new Error('Nominal ' + item.bulan + ' melebihi sisa tagihan. Sisa yang harus dibayar: Rp ' + remaining.toLocaleString('id-ID') + '.');
+          throw new Error('Nominal ' + item.bulan + ' melebihi sisa tagihan. Sisa: Rp ' + remaining.toLocaleString('id-ID') + '.');
         }
       });
+    } else if (!isLainnya) {
+      existingRows.forEach(r => {
+        const rowId = String(r[2] || '').trim();
+        const rowType = String(r[10] || '').trim();
+        const rowYear = String(r[12] || defaultYear).trim();
+        if (rowId === santri.id && rowType === jenis && rowYear === tahunPelajaran) {
+          totalAlreadyPaid += Number(r[7]) || 0;
+        }
+      });
+      if (tariff <= 0) throw new Error('Santri mendapat tarif GRATIS untuk ' + jenis + '. Pembayaran tidak dapat dicatat.');
+      const remaining = Math.max(0, tariff - totalAlreadyPaid);
+      if (remaining <= 0) throw new Error('Tagihan ' + jenis + ' sudah LUNAS.');
+      if (nominal > remaining) {
+        throw new Error('Nominal melebihi sisa tagihan ' + jenis + '. Sisa: Rp ' + remaining.toLocaleString('id-ID') + '.');
+      }
     }
 
     const log = ensureTransactionSheet_(ss);
@@ -855,24 +902,28 @@ function savePayment_(data) {
     const nextRow = log.getLastRow() + 1;
     const receiver = String(data.penerima).trim();
 
-    const transactionRows = isSyahriyyah
+    const transactionRows = isMonthly
       ? allocations.map(item => [
           new Date(), data.tanggal, santri.id, santri.nama, santri.unit, santri.kelas,
           item.bulan, item.nominal, data.metode, receiver,
           jenis, '', tahunPelajaran, nomorKwitansi
         ])
-      : rincianLainnya.map(item => [
-          new Date(), data.tanggal, santri.id, santri.nama, santri.unit, santri.kelas,
-          '', item.nominal, data.metode, receiver,
-          jenis, item.jenis, tahunPelajaran, nomorKwitansi
-        ]);
+      : isLainnya
+        ? rincianLainnya.map(item => [
+            new Date(), data.tanggal, santri.id, santri.nama, santri.unit, santri.kelas,
+            '', item.nominal, data.metode, receiver,
+            jenis, item.jenis, tahunPelajaran, nomorKwitansi
+          ])
+        : [[
+            new Date(), data.tanggal, santri.id, santri.nama, santri.unit, santri.kelas,
+            '', nominal, data.metode, receiver,
+            jenis, '', tahunPelajaran, nomorKwitansi
+          ]];
 
     const sourceOriginals = [];
     let recap = null;
     let recapStartRow = 0;
     try {
-      // Simpan setiap alokasi sebagai baris bulanan terpisah, dengan satu nomor kwitansi
-      // yang sama untuk satu kali pembayaran beberapa bulan.
       log.getRange(nextRow, 1, transactionRows.length, 14).setValues(transactionRows);
       log.getRange('H:H').setNumberFormat('"Rp" #,##0');
 
@@ -911,17 +962,20 @@ function savePayment_(data) {
     }
 
     const monthNames = allocations.map(item => item.bulan);
+    const receiptMessage = isMonthly
+      ? (updatesCurrentYearSummary
+        ? 'Pembayaran ' + jenis + ' berhasil disimpan dan rekap utama diperbarui.'
+        : 'Pembayaran ' + jenis + ' berhasil disimpan untuk tahun pelajaran ' + tahunPelajaran + '.')
+      : isLainnya
+        ? 'Pembayaran Lainnya berhasil disimpan ke rekap khusus.'
+        : 'Pembayaran ' + jenis + ' berhasil disimpan.';
     return {
-      ok: true,
-      message: isSyahriyyah
-        ? (updatesCurrentYearSummary
-          ? 'Pembayaran Syahriyyah berhasil disimpan dan rekap utama diperbarui.'
-          : 'Pembayaran Syahriyyah berhasil disimpan ke riwayat tahun pelajaran ' + tahunPelajaran + '. Rekap utama hanya untuk tahun ' + defaultYear + '.')
-        : 'Pembayaran Lainnya berhasil disimpan ke rekap khusus.',
-      santri: santri.nama, jenisPembayaran: jenis, nomorKwitansi, idSantri: santri.id, unit: santri.unit, kelas: santri.kelas,
-      bulan: isSyahriyyah ? monthNames.join(', ') : '',
-      bulanList: isSyahriyyah ? monthNames : [],
-      rincianBulan: isSyahriyyah ? allocations : [],
+      ok: true, message: receiptMessage,
+      santri: santri.nama, jenisPembayaran: jenis, nomorKwitansi,
+      idSantri: santri.id, unit: santri.unit, kelas: santri.kelas,
+      bulan: isMonthly ? monthNames.join(', ') : '',
+      bulanList: isMonthly ? monthNames : [],
+      rincianBulan: isMonthly ? allocations : [],
       rincianLainnya: isLainnya ? rincianLainnya : [],
       totalNominal: nominal,
       totalBulan: updatesCurrentYearSummary && allocations.length === 1
@@ -933,7 +987,6 @@ function savePayment_(data) {
     lock.releaseLock();
   }
 }
-
 /**
  * Impor pembayaran Syahriyyah lama dari kolom Juli-Juni ke Riwayat Pembayaran.
  * Tanggal dan metode transaksi lama tidak tersedia di file sumber, sehingga
