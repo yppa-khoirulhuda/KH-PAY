@@ -970,11 +970,10 @@ function getStudentUnpaidAcademicYear_(studentId) {
 
 
 /**
- * Rekap status pembayaran per santri berdasarkan tahun pelajaran,
- * unit, kelas, bulan, dan jenis pembayaran.
- * Syahriyyah: lunas jika nominal pada bulan terpilih >= tarif bulanan.
- * Jika semua bulan dipilih, status lunas berarti minimal satu bulan telah lunas.
- * Lainnya: sudah bayar jika ada transaksi sesuai filter.
+ * Monitoring tagihan per santri berdasarkan tahun pelajaran, unit, kelas,
+ * bulan, dan jenis pembayaran. Lunas berarti seluruh bulan yang telah jatuh
+ * tempo pada filter sudah dibayar penuh. Bulan mendatang tidak dihitung sebagai
+ * tunggakan. Untuk Lainnya/Semua Jenis, hanya penerimaan tercatat yang tersedia.
  */
 function getPaymentStatusReport_(filters) {
   filters = filters || {};
