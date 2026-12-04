@@ -463,19 +463,25 @@ function setPaymentTypeStatus_(id, status) {
 
 function saveStudentPaymentRate_(data) {
   data = data || {};
-  const studentId = String(data.idSantri || '').trim();
   const paymentId = String(data.idPembayaran || '').trim();
   const year = String(data.tahunPelajaran || '').trim();
+  const studentIds = [...new Set(
+    (Array.isArray(data.idSantriList) ? data.idSantriList : [data.idSantri])
+      .map(value => String(value || '').trim()).filter(Boolean)
+  )];
   const free = data.gratis === true || String(data.gratis).toLowerCase() === 'true';
   const tariff = free ? 0 : Number(data.tarif);
-  if (!studentId || !paymentId || !/^20\d{2}\/20\d{2}$/.test(year)) {
-    throw new Error('Pilih santri, jenis pembayaran, dan tahun pelajaran.');
+  if (!studentIds.length || studentIds.length > 300 || !paymentId || !/^20\d{2}\/20\d{2}$/.test(year)) {
+    throw new Error('Pilih satu atau beberapa santri, jenis pembayaran, dan tahun pelajaran. Maksimal 300 santri per proses.');
   }
-  if (!Number.isFinite(tariff) || tariff < 0) throw new Error('Tarif khusus harus nol atau lebih.');
-  const student = getAllSantri_().find(s => s.id === studentId && s.status.toLowerCase() === 'aktif');
-  if (!student) throw new Error('Santri aktif tidak ditemukan.');
+  if (!Number.isFinite(tariff) || tariff < 0 || (!free && tariff <= 0)) {
+    throw new Error('Tarif khusus harus lebih dari nol. Untuk membebaskan biaya, centang pilihan GRATIS.');
+  }
+  const activeStudents = getAllSantri_().filter(s => studentIds.includes(s.id) && s.status.toLowerCase() === 'aktif');
+  if (activeStudents.length !== studentIds.length) throw new Error('Satu atau beberapa santri tidak ditemukan atau tidak aktif.');
   const type = readPaymentMasterRows_().find(t => t.id === paymentId);
-  if (!type) throw new Error('Jenis pembayaran tidak ditemukan.');
+  if (!type || type.status !== 'Aktif') throw new Error('Jenis pembayaran tidak ditemukan atau sudah nonaktif.');
+  if (type.tahunPelajaran !== year) throw new Error('Tahun pelajaran tidak sesuai dengan jenis pembayaran.');
 
   const lock = LockService.getScriptLock();
   lock.waitLock(30000);
@@ -484,25 +490,35 @@ function saveStudentPaymentRate_(data) {
     const rows = rates.getLastRow() >= 2
       ? rates.getRange(2, 1, rates.getLastRow() - 1, 10).getValues()
       : [];
-    const index = rows.findIndex(r =>
-      String(r[1]) === studentId && String(r[3]) === paymentId && String(r[5]) === year
-    );
     const now = new Date();
-    const row = [
-      index >= 0 ? String(rows[index][0]) : 'RATE-' + Utilities.getUuid().replace(/-/g, '').slice(0, 12).toUpperCase(),
-      student.id, student.nama, type.id, type.nama, year, tariff,
-      free ? 'GRATIS' : 'KHUSUS', String(data.keterangan || '').trim(), now
-    ];
-    if (index >= 0) rates.getRange(index + 2, 1, 1, 10).setValues([row]);
-    else rates.appendRow(row);
-    return {ok: true, message: free
-      ? 'Santri berhasil ditetapkan GRATIS untuk pembayaran ' + type.nama + '.'
-      : 'Tarif khusus santri berhasil disimpan.'};
+    const results = activeStudents.map(student => {
+      const index = rows.findIndex(r =>
+        String(r[1]) === student.id && String(r[3]) === paymentId && String(r[5]) === year
+      );
+      const row = [
+        index >= 0 ? String(rows[index][0]) : 'RATE-' + Utilities.getUuid().replace(/-/g, '').slice(0, 12).toUpperCase(),
+        student.id, student.nama, type.id, type.nama, year, tariff,
+        free ? 'GRATIS' : 'KHUSUS', String(data.keterangan || '').trim(), now
+      ];
+      if (index >= 0) {
+        rates.getRange(index + 2, 1, 1, 10).setValues([row]);
+        rows[index] = row;
+      } else {
+        rates.appendRow(row);
+        rows.push(row);
+      }
+      return student.nama;
+    });
+    return {
+      ok: true, count: results.length,
+      message: free
+        ? results.length + ' santri berhasil ditetapkan GRATIS untuk pembayaran ' + type.nama + '.'
+        : 'Tarif khusus berhasil diterapkan kepada ' + results.length + ' santri untuk pembayaran ' + type.nama + '.'
+    };
   } finally {
     lock.releaseLock();
   }
 }
-
 function deleteStudentPaymentRate_(rateId) {
   rateId = String(rateId || '').trim();
   if (!rateId) throw new Error('ID tarif khusus tidak valid.');
@@ -561,13 +577,15 @@ function getStudentPaymentOptions_(studentId) {
     monthNames.forEach(m => paidByMonth[m] = 0);
     let totalPaid = 0;
     tx.forEach(r => {
+      const rowMonth = String(r[6] || '').trim();
+      let rowType = String(r[10] || '').trim();
+      if (!rowType && MONTH_COLUMNS[rowMonth]) rowType = 'Pembayaran Syahriyyah';
       if (String(r[2] || '').trim() !== student.id ||
-          String(r[10] || '').trim() !== type.nama ||
+          rowType !== type.nama ||
           String(r[12] || currentYear).trim() !== year) return;
       const amount = Number(r[7]) || 0;
       totalPaid += amount;
-      const month = String(r[6] || '').trim();
-      if (MONTH_COLUMNS[month]) paidByMonth[month] += amount;
+      if (MONTH_COLUMNS[rowMonth]) paidByMonth[rowMonth] += amount;
     });
 
     if (type.nama === 'Pembayaran Syahriyyah' && year === currentYear) {
