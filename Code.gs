@@ -551,7 +551,8 @@ function getStudentPaymentOptions_(studentId) {
   if (!student) throw new Error('Santri aktif tidak ditemukan.');
 
   const currentYear = getDefaultAcademicYear_();
-  const types = readPaymentMasterRows_().filter(t => t.status === 'Aktif' && t.tahunPelajaran === currentYear);
+  const allTypes = readPaymentMasterRows_();
+  const types = allTypes.filter(t => t.status === 'Aktif' && t.tahunPelajaran === currentYear);
   const syahriyyahYear = getStudentUnpaidAcademicYear_(id).tahunPelajaran;
   const yearToRead = type => type.nama === 'Pembayaran Syahriyyah' ? syahriyyahYear : type.tahunPelajaran;
   const overrides = readStudentPaymentRates_();
@@ -563,8 +564,11 @@ function getStudentPaymentOptions_(studentId) {
   const monthNames = Object.keys(MONTH_COLUMNS);
   const options = types.map(type => {
     const year = yearToRead(type);
+    const rateType = type.nama === 'Pembayaran Syahriyyah'
+      ? (allTypes.find(t => t.nama === type.nama && t.tahunPelajaran === year) || type)
+      : type;
     const override = overrides.find(r =>
-      r.idSantri === student.id && r.idPembayaran === type.id && r.tahunPelajaran === year
+      r.idSantri === student.id && r.idPembayaran === rateType.id && r.tahunPelajaran === year
     );
     const rate = override
       ? {tarif: override.tarif, status: override.statusTarif, khusus: true}
@@ -612,7 +616,7 @@ function getStudentPaymentOptions_(studentId) {
         : (remaining <= 0 ? 'LUNAS' : paid > 0 ? 'BELUM LUNAS' : 'BELUM BAYAR');
 
     return {
-      id: type.id, nama: type.nama, skema: type.skema, tahunPelajaran: year,
+      id: rateType.id, nama: type.nama, skema: type.skema, tahunPelajaran: year,
       tarif: rate.tarif, sumberTarif: rate.khusus ? rate.status : 'Umum',
       dibayar: paid, sisa: monthly ? monthNames.reduce((sum, month) => sum + Math.max(0, rate.tarif - (Number(paidByMonth[month]) || 0)), 0) : remaining,
       status, gratis: rate.tarif <= 0, dapatDibayar: rate.tarif > 0 && (monthly ? unpaidMonths.length > 0 : remaining > 0),
@@ -783,14 +787,16 @@ function savePayment_(data) {
   let paymentType = null;
   if (!isLainnya) {
     const paymentId = String(data.paymentTypeId || '').trim();
-    paymentType = readPaymentMasterRows_().find(t =>
-      (paymentId && t.id === paymentId) || (!paymentId && t.nama === jenis && t.tahunPelajaran === tahunPelajaran)
-    );
+    const masterTypes = readPaymentMasterRows_();
+    const requestedType = masterTypes.find(t => paymentId && t.id === paymentId);
+    if (isSyahriyyah) {
+      paymentType = masterTypes.find(t => t.nama === jenis && t.tahunPelajaran === tahunPelajaran) || requestedType;
+    } else {
+      paymentType = requestedType || masterTypes.find(t => t.nama === jenis && t.tahunPelajaran === tahunPelajaran);
+    }
     if (!paymentType || paymentType.nama !== jenis) throw new Error('Jenis pembayaran tidak ditemukan. Muat ulang daftar jenis pembayaran.');
     if (paymentType.status !== 'Aktif') throw new Error('Jenis pembayaran ini sudah dinonaktifkan.');
-    if (paymentType.nama !== 'Pembayaran Syahriyyah' && paymentType.tahunPelajaran !== tahunPelajaran) {
-      throw new Error('Tahun pelajaran tidak sesuai dengan jenis pembayaran yang dipilih.');
-    }
+    if (paymentType.tahunPelajaran !== tahunPelajaran) throw new Error('Tahun pelajaran tidak sesuai dengan jenis pembayaran yang dipilih.');
   }
 
   const isMonthly = !isLainnya && paymentType.skema === 'Bulanan';
