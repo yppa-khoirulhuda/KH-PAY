@@ -790,6 +790,16 @@
     #pagePembayaran #tahunPelajaran{font-size:15px;font-weight:800;color:#1b5837}
     #pagePembayaran .payment-amount-field{padding:13px 14px!important;border:1px solid #dce9df;border-radius:14px;background:#f8fbf8}
     #pagePembayaran #nominal{min-height:49px;background:#edf5ef;color:#145238;border-color:#cfe0d3;font-size:16px;font-weight:850;font-variant-numeric:tabular-nums}
+    #pagePembayaran #nominal,
+    #pagePembayaran input[data-month-allocation],
+    #pagePembayaran input[data-other-amount]{
+      text-align:right;font-variant-numeric:tabular-nums;letter-spacing:.02em;
+    }
+    #pagePembayaran #nominal::placeholder,
+    #pagePembayaran input[data-month-allocation]::placeholder,
+    #pagePembayaran input[data-other-amount]::placeholder{
+      text-align:left;letter-spacing:0;
+    }
     #pagePembayaran .payment-method-field select{font-weight:650}
     #pagePembayaran .payment-receiver-field{padding:13px 14px!important;border:1px solid #e0eae2;border-radius:14px;background:#fbfdfb}
     #pagePembayaran #penerima{background:#f0f5f1;color:#315943}
@@ -956,7 +966,7 @@
         <div class="actions" style="margin-top:10px"><button type="button" class="btn secondary small" onclick="addOtherPaymentItem()">＋ Tambah Jenis Pembayaran</button></div>
         <div id="otherPaymentSummary" class="other-payment-summary">Belum ada rincian pembayaran.</div>
       </div>
-      <div class="field payment-amount-field"><label for="nominal">Nominal Pembayaran (Rp) *</label><input id="nominal" type="number" min="1" step="1" placeholder="Terisi otomatis dari rincian bulan" required></div>
+      <div class="field payment-amount-field"><label for="nominal">Nominal Pembayaran (Rp) *</label><input id="nominal" type="text" inputmode="numeric" autocomplete="off" placeholder="Terisi otomatis, contoh 100.000" required></div>
       <div class="field payment-method-field"><label for="metode">Metode Pembayaran *</label><select id="metode" required><option value="">Pilih metode</option><option>Tunai</option><option>Transfer Bank</option><option>QRIS</option></select></div>
       <div class="field full payment-receiver-field"><label for="penerima">Penerima Pembayaran</label><input id="penerima" readonly placeholder="Terisi otomatis sesuai akun yang login" required><div class="hint">Nama penerima mengikuti nama akun KH PAY yang sedang digunakan.</div></div>
     </div><button id="saveBtn" class="btn" type="submit">SIMPAN PEMBAYARAN</button><div id="paymentStatus" class="status"></div></form>
@@ -1120,6 +1130,31 @@ const UNITS=['KB Khoirul Huda','MDTA Khoirul Huda','SMP IT Khoirul Huda','SMA IT
 let santriAktif=[], semuaSantri=[], appConfig={years:[],defaultYear:''}, paymentStatusRows=[]; const $=id=>document.getElementById(id);
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function rupiah(n){return 'Rp '+Number(n||0).toLocaleString('id-ID');}
+function parseAmount(value){
+  const digits=String(value??'').replace(/[^0-9]/g,'');
+  return digits?Number(digits):0;
+}
+function formatThousands(value){
+  const amount=parseAmount(value);
+  return amount>0?amount.toLocaleString('id-ID'):'';
+}
+function formatThousandsInput(input){
+  if(!input)return;
+  const raw=String(input.value||'');
+  const cursor=typeof input.selectionStart==='number'?input.selectionStart:raw.length;
+  const digitsBefore=(raw.slice(0,cursor).match(/[0-9]/g)||[]).length;
+  const digits=raw.replace(/[^0-9]/g,'');
+  const formatted=digits?Number(digits).toLocaleString('id-ID'):'';
+  input.value=formatted;
+  let next=0,count=0;
+  while(next<formatted.length&&count<digitsBefore){
+    if(/[0-9]/.test(formatted.charAt(next)))count++;
+    next++;
+  }
+  if(typeof input.setSelectionRange==='function'){
+    try{input.setSelectionRange(next,next);}catch(e){}
+  }
+}
 
 
 let KH_TOKEN=sessionStorage.getItem('khpay_token')||'';
@@ -1363,12 +1398,13 @@ function renderMonthAllocations(){
     const value=Number(paymentAllocationAmounts[month])||'';
     return `<div class="month-allocation-row">
       <div><strong>${esc(month)}</strong><small>Sisa tagihan bulan ini: ${rupiah(max)}. Nominal dapat disesuaikan untuk pembayaran cicilan.</small></div>
-      <input type="number" min="1" max="${max}" step="1" value="${value}" data-month-allocation="${esc(month)}" aria-label="Nominal pembayaran bulan ${esc(month)}">
+      <input type="text" inputmode="numeric" autocomplete="off" value="${formatThousands(value)}" data-month-allocation="${esc(month)}" aria-label="Nominal pembayaran bulan ${esc(month)}">
     </div>`;
   }).join('');
   wrap.querySelectorAll('input[data-month-allocation]').forEach(input=>{
     input.addEventListener('input',()=>{
-      paymentAllocationAmounts[input.dataset.monthAllocation]=input.value;
+      formatThousandsInput(input);
+      paymentAllocationAmounts[input.dataset.monthAllocation]=parseAmount(input.value);
       syncPaymentTotal();
     });
   });
@@ -1376,8 +1412,8 @@ function renderMonthAllocations(){
 }
 function syncPaymentTotal(){
   const months=PAYMENT_MONTHS.filter(month=>selectedPaymentMonths.has(month));
-  const total=months.reduce((sum,month)=>sum+(Number(paymentAllocationAmounts[month])||0),0);
-  $('nominal').value=total>0?String(total):'';
+  const total=months.reduce((sum,month)=>sum+parseAmount(paymentAllocationAmounts[month]),0);
+  $('nominal').value=total>0?formatThousands(total):'';
   $('bulan').value=months.join(', ');
   const note=months.length
     ? 'Total '+months.length+' bulan yang dipilih: '+rupiah(total)+'. Setiap bulan dicatat pada riwayat dengan satu nomor kwitansi.'
@@ -1519,13 +1555,17 @@ function addOtherPaymentItem(jenis='',nominal=''){
     </div>
     <div class="field">
       <label>Nominal (Rp)</label>
-      <input type="number" data-other-amount min="1" step="1" placeholder="Contoh: 150000">
+      <input type="text" inputmode="numeric" autocomplete="off" data-other-amount placeholder="Contoh: 150.000">
     </div>
     <button type="button" class="remove-other-item" aria-label="Hapus rincian" title="Hapus rincian" onclick="removeOtherPaymentItem(this)">Hapus</button>
   `;
   row.querySelector('[data-other-kind]').value=jenis;
-  row.querySelector('[data-other-amount]').value=nominal;
-  row.querySelectorAll('input').forEach(input=>input.addEventListener('input',syncOtherPaymentTotal));
+  row.querySelector('[data-other-amount]').value=nominal?formatThousands(nominal):'';
+  row.querySelector('[data-other-kind]').addEventListener('input',syncOtherPaymentTotal);
+  row.querySelector('[data-other-amount]').addEventListener('input',event=>{
+    formatThousandsInput(event.target);
+    syncOtherPaymentTotal();
+  });
   wrap.appendChild(row);
   otherPaymentItemSequence++;
   syncOtherPaymentTotal();
@@ -1540,7 +1580,7 @@ function collectOtherPaymentItems(){
   const rows=[...$('otherPaymentItems').querySelectorAll('.other-item-row')];
   const items=rows.map((row,index)=>({
     jenis:row.querySelector('[data-other-kind]').value.trim(),
-    nominal:Number(row.querySelector('[data-other-amount]').value)
+    nominal:parseAmount(row.querySelector('[data-other-amount]').value)
   }));
   if(!items.length)throw new Error('Tambahkan minimal satu jenis pembayaran lainnya.');
   const names={};
@@ -1557,11 +1597,11 @@ function syncOtherPaymentTotal(){
   const rows=[...$('otherPaymentItems').querySelectorAll('.other-item-row')];
   const items=rows.map(row=>({
     jenis:row.querySelector('[data-other-kind]').value.trim(),
-    nominal:Number(row.querySelector('[data-other-amount]').value)||0
+    nominal:parseAmount(row.querySelector('[data-other-amount]').value)||0
   }));
   const total=items.reduce((sum,item)=>sum+item.nominal,0);
   const filled=items.filter(item=>item.jenis&&item.nominal>0);
-  $('nominal').value=total>0?String(total):'';
+  $('nominal').value=total>0?formatThousands(total):'';
   $('keterangan').value=items.filter(item=>item.jenis).map(item=>item.jenis).join('; ');
   $('otherPaymentSummary').textContent=filled.length
     ? filled.length+' jenis biaya · Total pembayaran: '+rupiah(total)
@@ -1615,7 +1655,7 @@ $('paymentForm').addEventListener('submit',e=>{
   const isLainnya=$('jenisPembayaran').value==='Lainnya';
   let allocations=[];
   let rincianLainnya=[];
-  let paymentTotal=Number($('nominal').value)||0;
+  let paymentTotal=parseAmount($('nominal').value);
   if(isSyahriyyah){
     if(!paymentMonthStatusReady){$('paymentStatus').textContent='Status pembayaran bulan belum siap. Tunggu pemuatan atau pilih ulang santri.';return;}
     try{allocations=collectMonthAllocations();}
