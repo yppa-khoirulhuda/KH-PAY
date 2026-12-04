@@ -9,11 +9,20 @@ Folder ini menyimpan sumber tampilan untuk project Google Apps Script KH PAY.
 ## Penting
 `Index.html` tidak dapat dijalankan langsung sebagai halaman statis GitHub Pages karena bergantung pada runtime `google.script.run`. GitHub menyimpan dan mengelola versi sumber; Google Apps Script tetap menjalankan backend serta merender halaman.
 
+## Fitur input pembayaran beberapa bulan
+- Pada jenis pembayaran Syahriyyah, petugas dapat memilih lebih dari satu bulan.
+- Setiap bulan menampilkan status, jumlah yang sudah dibayar, dan sisa tagihan.
+- Bulan yang sudah lunas atau berstatus GRATIS otomatis dinonaktifkan.
+- Nominal tiap bulan dapat disesuaikan untuk melanjutkan cicilan; total kwitansi dihitung otomatis.
+- Satu kali pembayaran beberapa bulan menggunakan satu nomor kwitansi dan disimpan sebagai rincian bulanan terpisah.
+- Nama penerima otomatis mengikuti nama akun yang login. Backend mengambil nama dari sesi login, bukan mempercayai isian browser.
+- Backend memeriksa ulang sisa tagihan di dalam Script Lock sebelum menyimpan, termasuk menolak pembayaran ganda dan nominal yang melebihi sisa tagihan.
+
 ## Menerapkan pembaruan tampilan
-1. Buka `Index.html` dari folder ini dan salin seluruh isinya.
-2. Buka project KH PAY di Google Apps Script.
-3. Buka file HTML bernama `Index` (atau `Index.html` di editor).
-4. Ganti isi file dengan sumber dari repository, lalu simpan.
+1. Salin seluruh isi `Code.gs` dari root repository ke file script `Code.gs` pada project Google Apps Script. File ini mencakup autentikasi, hak akses, penyimpanan transaksi, dan validasi pembayaran beberapa bulan.
+2. Salin seluruh isi `apps-script/Index.html` dari folder ini ke file HTML bernama `Index` pada project Google Apps Script.
+3. Pastikan kedua file berasal dari branch dan commit yang sama agar frontend dan backend cocok.
+4. Simpan semua perubahan.
 5. Buka **Deploy → Manage deployments → Edit** pada deployment web app yang sedang digunakan.
 6. Pilih **New version**, lalu **Deploy**.
 7. Pastikan URL deployment tetap sama agar pembungkus PWA di GitHub Pages tetap mengarah ke aplikasi yang benar.
