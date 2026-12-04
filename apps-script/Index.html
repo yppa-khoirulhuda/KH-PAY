@@ -2045,6 +2045,10 @@ function loadAppConfig(){
     $('statusTahun').innerHTML=opts;
     $('filterTahun').value=appConfig.defaultYear||'';
     $('statusTahun').value=appConfig.defaultYear||'';
+    const dynamicTypes=(appConfig.paymentTypes||[]).map(t=>'<option value="'+esc(t.nama)+'">'+esc(t.nama)+'</option>').join('');
+    $('filterJenis').innerHTML='<option value="">Semua jenis</option>'+dynamicTypes+'<option value="Lainnya">Lainnya (bebas)</option>';
+    $('statusJenis').innerHTML=dynamicTypes+'<option value="Lainnya">Lainnya (bebas)</option><option value="">Semua jenis</option>';
+    $('statusJenis').value='Pembayaran Syahriyyah';
     loadReportClassOptions();
   }).withFailureHandler(e=>{$('paymentStatus').textContent='Gagal memuat pilihan tahun: '+e.message;}).getAppConfig();
 }
@@ -2312,13 +2316,16 @@ function renderPaymentStatus(){
     return;
   }
 
-  $('paymentStatusTable').innerHTML='<table><thead><tr><th>No.</th><th>ID Santri</th><th>Nama Santri</th><th>Unit</th><th>Kelas</th><th>Tarif Syahriyyah</th><th>Jumlah Bulan Dibayar</th><th>Rincian Bulan</th></tr></thead><tbody>'+rows.map((r,i)=>{
+  $('paymentStatusTable').innerHTML='<table><thead><tr><th>No.</th><th>ID Santri</th><th>Nama Santri</th><th>Unit</th><th>Kelas</th><th>Tarif / Tagihan</th><th>Terbayar</th><th>Status / Rincian</th></tr></thead><tbody>'+rows.map((r,i)=>{
     const monthDetails=(r.rincianBulan||[]).map(m=>{
       const monthClass=m.status==='Lunas'||m.status==='Sudah Bayar'?'month-chip paid':(m.status==='Belum Lunas'?'month-chip partial':(m.status==='GRATIS'?'month-chip paid':'month-chip'));
       const amountText=m.nominal>0?`<br>${rupiah(m.nominal)}`:'';
       return `<div class="${monthClass}"><b>${esc(m.bulan)}</b><br>${esc(m.status)}${amountText}</div>`;
     }).join('');
-    return `<tr><td>${i+1}</td><td>${esc(r.id)}</td><td>${esc(r.nama)}</td><td>${esc(r.unit)}</td><td>${esc(r.kelas)}</td><td>${rupiah(r.tarif)}</td><td><b>${(r.rincianBulan||[]).filter(m=>m.status==='Lunas'||m.status==='Sudah Bayar').length} / 12 bulan</b></td><td><details class="month-details"><summary>Lihat 12 bulan</summary><div class="month-grid">${monthDetails}</div></details><button type="button" class="btn secondary small" style="margin-top:8px" onclick="printIndividualPaymentStatus('${esc(r.id)}')">Cetak Status</button></td></tr>`;
+    const progress=r.skema==='Bulanan'
+      ? `<b>${(r.rincianBulan||[]).filter(m=>m.status==='Lunas'||m.status==='Sudah Bayar').length} / 12 bulan lunas</b>`
+      : `<b>${esc(r.status)}</b><br><small>Tagihan ${rupiah(r.tarif)}</small>`;
+    return `<tr><td>${i+1}</td><td>${esc(r.id)}</td><td>${esc(r.nama)}</td><td>${esc(r.unit)}</td><td>${esc(r.kelas)}</td><td>${rupiah(r.tarif)}</td><td><b>${rupiah(r.dibayar)}</b></td><td>${progress}<details class="month-details"><summary>Lihat rincian per bulan</summary><div class="month-grid">${monthDetails}</div></details><button type="button" class="btn secondary small" style="margin-top:8px" onclick="printIndividualPaymentStatus('${esc(r.id)}')">Cetak Status</button></td></tr>`;
   }).join('')+'</tbody></table>';
 }
 
