@@ -2046,6 +2046,7 @@ function loadAppConfig(){
     $('filterTahun').value=appConfig.defaultYear||'';
     $('statusTahun').value=appConfig.defaultYear||'';
     const dynamicTypes=(appConfig.paymentTypes||[]).map(t=>'<option value="'+esc(t.nama)+'">'+esc(t.nama)+'</option>').join('');
+    $('editType').innerHTML=dynamicTypes+'<option value="Lainnya">Lainnya (bebas)</option>';
     $('filterJenis').innerHTML='<option value="">Semua jenis</option>'+dynamicTypes+'<option value="Lainnya">Lainnya (bebas)</option>';
     $('statusJenis').innerHTML=dynamicTypes+'<option value="Lainnya">Lainnya (bebas)</option><option value="">Semua jenis</option>';
     $('statusJenis').value='Pembayaran Syahriyyah';
@@ -2479,6 +2480,9 @@ function openPaymentEdit(row){
   const x=editablePayments.find(a=>Number(a.row)===Number(row));if(!x)return;
   $('editRow').value=x.row;$('editTanggal').value=x.tanggal||'';
   $('editIdentitas').value=x.idSantri||x.namaSantri||'';
+  if(![...$('editJenis').options].some(o=>o.value===(x.jenisPembayaran||''))){
+    const opt=document.createElement('option');opt.value=x.jenisPembayaran||'';opt.textContent=x.jenisPembayaran||'Jenis lama';$('editJenis').appendChild(opt);
+  }
   $('editJenis').value=x.jenisPembayaran||'Pembayaran Syahriyyah';
   $('editTahun').value=x.tahunPelajaran||'';
   $('editBulan').value=x.bulan||'';
@@ -2492,11 +2496,14 @@ function openPaymentEdit(row){
   $('editFormWrap').scrollIntoView({behavior:'smooth',block:'start'});
 }
 function updateEditType(){
-  const sy=$('editJenis').value==='Pembayaran Syahriyyah';
-  $('editBulanField').classList.toggle('hidden',!sy);
-  $('editKeteranganField').classList.toggle('hidden',sy);
-  $('editBulan').required=sy;
-  $('editKeterangan').required=!sy;
+  const name=$('editJenis').value;
+  const managed=(appConfig.paymentTypes||[]).find(t=>t.nama===name);
+  const monthly=name==='Pembayaran Syahriyyah'||(managed&&managed.skema==='Bulanan');
+  const manual=name==='Lainnya';
+  $('editBulanField').classList.toggle('hidden',!monthly);
+  $('editKeteranganField').classList.toggle('hidden',!manual);
+  $('editBulan').required=monthly;
+  $('editKeterangan').required=manual;
 }
 $('editJenis').addEventListener('change',updateEditType);
 function cancelPaymentEdit(){
@@ -2513,9 +2520,11 @@ function savePaymentEdit(){
   if(!d.row||!d.tanggal||!d.identitas||!d.nominal||!d.metode||!d.penerima){
     $('editStatus').textContent='Lengkapi semua kolom wajib.';return;
   }
-  if(d.jenisPembayaran==='Pembayaran Syahriyyah'&&!d.bulan){$('editStatus').textContent='Pilih bulan pembayaran.';return;}
+  const editTypeConfig=(appConfig.paymentTypes||[]).find(t=>t.nama===d.jenisPembayaran);
+  const editMonthly=d.jenisPembayaran==='Pembayaran Syahriyyah'||(editTypeConfig&&editTypeConfig.skema==='Bulanan');
+  if(editMonthly&&!d.bulan){$('editStatus').textContent='Pilih bulan pembayaran.';return;}
   if(d.jenisPembayaran==='Lainnya'&&!d.keterangan){$('editStatus').textContent='Isi keterangan pembayaran.';return;}
-  if(!confirm('Simpan perubahan transaksi ini? Rekap Syahriyyah akan disesuaikan.'))return;
+  if(!confirm('Simpan perubahan transaksi ini? Perubahan akan dicatat pada audit pembayaran.'))return;
   $('editSaveBtn').disabled=true;$('editStatus').textContent='Menyimpan perubahan...';
   secureRun().withSuccessHandler(r=>{
     $('editStatus').textContent=r.message;
