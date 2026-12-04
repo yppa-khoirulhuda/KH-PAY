@@ -1070,6 +1070,10 @@ function getPaymentStatusReport_(filters) {
   else if (selectedAcademicStart === currentAcademicStart) {
     dueMonthCount = calendarMonth >= 7 ? calendarMonth - 6 : calendarMonth + 6;
   }
+  const monthNameByNumber = ['', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+    'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+  const currentCalendarMonth = monthNameByNumber[calendarMonth] || '';
+  const assessmentMonth = MONTH_COLUMNS[monthFilter] ? monthFilter : currentCalendarMonth;
   const dueMonths = monthNames.slice(0, dueMonthCount);
   const isSyahriyyahView = jenisFilter === 'Pembayaran Syahriyyah';
   const hasBillData = isSyahriyyahView;
@@ -1109,18 +1113,20 @@ function getPaymentStatusReport_(filters) {
       };
     });
 
-    const monthsToAssess = monthFilter
-      ? (MONTH_COLUMNS[monthFilter] && dueMonths.includes(monthFilter) ? [monthFilter] : [])
-      : dueMonths;
+    // Ringkasan status/tagihan hanya menilai satu bulan: bulan yang dipilih,
+    // atau bulan kalender saat ini jika filter bulan dibiarkan otomatis.
+    const monthsToAssess = MONTH_COLUMNS[assessmentMonth] && dueMonths.includes(assessmentMonth)
+      ? [assessmentMonth]
+      : [];
     const syahriyyahPaid = monthsToAssess.reduce((sum, month) =>
       sum + Number(item.byMonth[month] || 0), 0);
-    const futureMonthsSelected = monthFilter
-      ? (MONTH_COLUMNS[monthFilter] && !dueMonths.includes(monthFilter) ? [monthFilter] : [])
-      : monthNames.slice(dueMonthCount);
+    const futureMonthsSelected = MONTH_COLUMNS[assessmentMonth] && !dueMonths.includes(assessmentMonth)
+      ? [assessmentMonth]
+      : [];
     const paidInAdvance = isSyahriyyahView
       ? futureMonthsSelected.reduce((sum, month) => sum + Number(item.byMonth[month] || 0), 0)
       : 0;
-    const otherMonths = monthFilter ? [monthFilter] : monthNames;
+    const otherMonths = MONTH_COLUMNS[assessmentMonth] ? [assessmentMonth] : [];
     const otherPaid = otherMonths.reduce((sum, month) =>
       sum + Number(item.otherByMonth[month] || 0), 0);
 
@@ -1159,9 +1165,7 @@ function getPaymentStatusReport_(filters) {
       paidAmount = otherPaid;
       status = paidAmount > 0 ? 'Ada Pembayaran' : 'Belum Ada Pembayaran';
     } else {
-      const allPaid = monthFilter
-        ? syahriyyahPaid + otherPaid
-        : Number(item.allTotal) || 0;
+      const allPaid = syahriyyahPaid + otherPaid;
       paidAmount = allPaid;
       status = paidAmount > 0 ? 'Ada Pembayaran' : 'Belum Ada Pembayaran';
     }
@@ -1175,6 +1179,7 @@ function getPaymentStatusReport_(filters) {
       sisaTagihan,
       bulanDitagihkan,
       bulanLunas,
+      bulanPenilaian: assessmentMonth,
       status,
       rincianBulan
     };
@@ -1205,12 +1210,10 @@ function getPaymentStatusReport_(filters) {
     dueMonthCount,
     mode: jenisFilter || 'Semua jenis',
     keterangan: isSyahriyyahView
-      ? (monthFilter
-        ? (dueMonths.includes(monthFilter)
-          ? 'Status dan sisa tagihan dihitung untuk bulan yang dipilih. Rincian Juli-Juni tetap ditampilkan; bulan berikutnya yang belum jatuh tempo tidak dihitung sebagai tunggakan.'
-          : 'Bulan yang dipilih belum jatuh tempo pada tahun pelajaran ini. Rincian Juli-Juni tetap ditampilkan.')
-        : 'Lunas berarti semua bulan Syahriyyah yang sudah jatuh tempo telah lunas. Bulan setelah periode berjalan ditandai Belum Jatuh Tempo dan tidak dihitung sebagai tunggakan.')
-      : 'Untuk Lainnya atau Semua Jenis, sistem menampilkan penerimaan yang tercatat. Total tagihan dan sisa belum dihitung karena setiap rincian biaya bebas belum memiliki tarif baku per santri.'
+      ? (dueMonths.includes(assessmentMonth)
+        ? `Status, tagihan, pembayaran, dan sisa dihitung hanya untuk bulan ${assessmentMonth} pada tahun pelajaran ${year}. Rincian Juli-Juni tetap ditampilkan terpisah.`
+        : `Bulan ${assessmentMonth} belum jatuh tempo pada tahun pelajaran ${year}. Pembayaran yang masuk untuk bulan ini dicatat sebagai pembayaran di muka; rincian Juli-Juni tetap ditampilkan.`)
+      : `Status dan nominal penerimaan dihitung hanya untuk bulan ${assessmentMonth} pada tahun pelajaran ${year}. Tarif dan sisa tagihan tidak dihitung karena jenis biaya bebas belum memiliki tarif baku per santri.`
   };
 }
 function formatDateForClient_(value) {
