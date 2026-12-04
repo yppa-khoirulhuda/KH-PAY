@@ -1029,7 +1029,7 @@
           <button type="submit" class="btn" id="paymentTypeSaveBtn">SIMPAN JENIS PEMBAYARAN</button>
           <button type="button" class="btn secondary" onclick="resetPaymentTypeForm()">BATAL / BARU</button>
         </div>
-        <div id="paymentTypeStatus" class="status"></div>
+        <div id="paymentTypeMessage" class="status"></div>
       </form>
       <div id="paymentTypesTable" class="tablewrap"><p class="hint">Memuat master jenis pembayaran...</p></div>
     </div>
@@ -1040,7 +1040,7 @@
         <input type="hidden" id="studentPaymentRateId">
         <div class="grid">
           <div class="field"><label for="ratePaymentType">Jenis Pembayaran *</label><select id="ratePaymentType" required></select></div>
-          <div class="field"><label for="rateStudent">Pilih Santri *</label><select id="rateStudent" required></select></div>
+          <div class="field full"><label for="rateStudent">Pilih Satu atau Beberapa Santri *</label><select id="rateStudent" multiple size="7" required style="min-height:150px"></select><div class="hint">Tahan Ctrl (Windows) atau Command (Mac) sambil memilih beberapa santri. Tarif yang sama akan diterapkan kepada semua santri terpilih.</div></div>
           <div class="field"><label for="rateAcademicYear">Tahun Pelajaran</label><input id="rateAcademicYear" readonly></div>
           <div class="field"><label for="rateSpecialAmount">Tarif Khusus (Rp)</label><input id="rateSpecialAmount" type="number" min="0" step="1" value="0"></div>
           <div class="field full"><label><input id="rateFree" type="checkbox" style="width:auto;margin-right:7px"> GRATISKAN pembayaran ini untuk santri terpilih</label></div>
@@ -1185,7 +1185,7 @@ function loadPaymentManagement(){
     renderPaymentManagementTables();
     updateRateAcademicYear();
   }).withFailureHandler(err=>{
-    $('paymentTypeStatus').textContent='Gagal memuat manajemen pembayaran: '+(err.message||err);
+    $('paymentTypeMessage').textContent='Gagal memuat manajemen pembayaran: '+(err.message||err);
     $('paymentTypesTable').innerHTML='<p class="status">Gagal memuat data.</p>';
   }).getPaymentManagementData();
 }
@@ -1203,7 +1203,7 @@ function resetPaymentTypeForm(){
   $('paymentTypeForm').reset();$('paymentTypeId').value='';
   $('paymentTypeYear').value=paymentManagementData.defaultYear||'';
   $('paymentTypeTariff').value='0';$('paymentTypeStatus').value='Aktif';$('paymentTypeSaveBtn').disabled=false;$('paymentTypeSaveBtn').textContent='SIMPAN JENIS PEMBAYARAN';
-  $('paymentTypeStatus').textContent='';
+  $('paymentTypeMessage').textContent='';
 }
 function editPaymentType(id){
   const t=(paymentManagementData.types||[]).find(x=>x.id===id);if(!t)return;
@@ -1211,7 +1211,7 @@ function editPaymentType(id){
   $('paymentTypeScheme').value=t.skema;$('paymentTypeYear').value=t.tahunPelajaran;
   $('paymentTypeTariff').value=t.tarifUmum;$('paymentTypeStatus').value=t.status;$('paymentTypeNote').value=t.keterangan||'';
   $('paymentTypeSaveBtn').textContent='SIMPAN PERUBAHAN JENIS';
-  $('paymentTypeStatus').textContent='Mengedit '+t.nama+'.';
+  $('paymentTypeMessage').textContent='Mengedit '+t.nama+'.';
   $('paymentTypeForm').scrollIntoView({behavior:'smooth',block:'center'});
 }
 function savePaymentTypeForm(e){
@@ -1219,16 +1219,16 @@ function savePaymentTypeForm(e){
   const d={id:$('paymentTypeId').value,nama:$('paymentTypeName').value.trim(),
     skema:$('paymentTypeScheme').value,tahunPelajaran:$('paymentTypeYear').value,
     tarifUmum:$('paymentTypeTariff').value,keterangan:$('paymentTypeNote').value.trim(),status:$('paymentTypeStatus').value};
-  $('paymentTypeSaveBtn').disabled=true;$('paymentTypeStatus').textContent='Menyimpan jenis pembayaran...';
+  $('paymentTypeSaveBtn').disabled=true;$('paymentTypeMessage').textContent='Menyimpan jenis pembayaran...';
   secureRun().withSuccessHandler(r=>{
-    $('paymentTypeStatus').textContent=r.message;resetPaymentTypeForm();loadPaymentManagement();
+    $('paymentTypeMessage').textContent=r.message;resetPaymentTypeForm();loadPaymentManagement();
   }).withFailureHandler(err=>{
-    $('paymentTypeStatus').textContent='Gagal: '+(err.message||err);$('paymentTypeSaveBtn').disabled=false;
+    $('paymentTypeMessage').textContent='Gagal: '+(err.message||err);$('paymentTypeSaveBtn').disabled=false;
   }).savePaymentType(d);
 }
 function togglePaymentType(id,status){
   if(!confirm('Ubah status jenis pembayaran menjadi '+status+'?'))return;
-  secureRun().withSuccessHandler(r=>{loadPaymentManagement();$('paymentTypeStatus').textContent=r.message;})
+  secureRun().withSuccessHandler(r=>{loadPaymentManagement();$('paymentTypeMessage').textContent=r.message;})
     .withFailureHandler(err=>alert(err.message||err)).setPaymentTypeStatus(id,status);
 }
 function updateRateAcademicYear(){
@@ -1250,7 +1250,7 @@ function resetStudentPaymentRateForm(){
 function editStudentPaymentRate(id){
   const r=(paymentManagementData.rates||[]).find(x=>x.id===id);if(!r)return;
   $('studentPaymentRateId').value=r.id;$('ratePaymentType').value=r.idPembayaran;
-  $('rateStudent').value=r.idSantri;$('rateAcademicYear').value=r.tahunPelajaran;
+  Array.from($('rateStudent').options).forEach(option=>{option.selected=option.value===r.idSantri;});$('rateAcademicYear').value=r.tahunPelajaran;
   $('rateSpecialAmount').value=r.tarif;$('rateNote').value=r.keterangan||'';
   $('rateFree').checked=r.statusTarif==='GRATIS';$('rateSpecialAmount').disabled=$('rateFree').checked;
   $('studentRateSaveBtn').textContent='SIMPAN PERUBAHAN TARIF';
@@ -1259,10 +1259,11 @@ function editStudentPaymentRate(id){
 }
 function saveStudentPaymentRateForm(e){
   e.preventDefault();
-  const d={idSantri:$('rateStudent').value,idPembayaran:$('ratePaymentType').value,
-    tahunPelajaran:$('rateAcademicYear').value,tarif:$('rateSpecialAmount').value,
-    gratis:$('rateFree').checked,keterangan:$('rateNote').value.trim()};
-  if(!d.idSantri||!d.idPembayaran){$('studentPaymentRateStatus').textContent='Pilih santri dan jenis pembayaran.';return;}
+  const d={idSantriList:Array.from($('rateStudent').selectedOptions).map(option=>option.value),
+    idPembayaran:$('ratePaymentType').value,tahunPelajaran:$('rateAcademicYear').value,
+    tarif:$('rateSpecialAmount').value,gratis:$('rateFree').checked,
+    keterangan:$('rateNote').value.trim()};
+  if(!d.idSantriList.length||!d.idPembayaran){$('studentPaymentRateStatus').textContent='Pilih minimal satu santri dan jenis pembayaran.';return;}
   $('studentRateSaveBtn').disabled=true;$('studentPaymentRateStatus').textContent='Menyimpan penyesuaian tarif...';
   secureRun().withSuccessHandler(r=>{
     $('studentPaymentRateStatus').textContent=r.message;resetStudentPaymentRateForm();loadPaymentManagement();
@@ -1487,9 +1488,11 @@ function loadStudentPaymentOptions(){
     }).join('');
     $('jenisPembayaran').innerHTML='<option value="">Pilih jenis pembayaran</option>'+options+'<option value="__LAINNYA__">Lainnya (pembayaran bebas)</option>';
     $('jenisPembayaran').disabled=false;
-    const first=availableStudentPaymentOptions.find(t=>t.dapatDibayar);
-    $('jenisPembayaran').value=first?first.id:'__LAINNYA__';
+    $('jenisPembayaran').value='';
     handlePaymentTypeChange();
+    $('paymentTypeInfo').textContent=availableStudentPaymentOptions.length
+      ? 'Pilih salah satu jenis pembayaran. Status, tahun pelajaran, dan tarif akan ditampilkan otomatis.'
+      : 'Belum ada jenis pembayaran aktif. Gunakan Lainnya (pembayaran bebas) atau hubungi Admin Yayasan.';
   }).withFailureHandler(err=>{
     if(request!==studentPaymentOptionsSeq)return;
     $('jenisPembayaran').innerHTML='<option value="">Gagal memuat jenis pembayaran</option>';
@@ -2335,15 +2338,18 @@ function printIndividualPaymentStatus(id){
   const r=paymentStatusRows.find(x=>String(x.id)===String(id));
   if(!r){alert('Data santri tidak ditemukan. Muat ulang Status Pembayaran.');return;}
   const year=$('statusTahun').value||appConfig.defaultYear||'-';
+  const typeName=$('statusJenis').selectedOptions[0]?.text||'Pembayaran';
   const tariff=Number(r.tarif)||0;
+  const monthly=r.skema==='Bulanan';
   const months=(r.rincianBulan||[]);
-  const paid=months.reduce((sum,m)=>sum+(Number(m.nominalSyahriyyah)||0),0);
-  const billed=tariff*12;
-  const remaining=tariff<=0?0:Math.max(0,billed-paid);
-  const monthRows=months.map(m=>{
-    const amount=Number(m.nominalSyahriyyah)||0;
-    const status=tariff<=0?'GRATIS':(amount>=tariff?'LUNAS':amount>0?'BELUM LUNAS':'BELUM BAYAR');
-    return `<tr><td>${esc(m.bulan)}</td><td>${status}</td><td class="num">${rupiah(amount)}</td><td class="num">${rupiah(Math.max(0,tariff-amount))}</td></tr>`;
+  const paid=Number(r.dibayar)||0;
+  const billed=tariff<=0?0:(monthly?tariff*12:tariff);
+  const remaining=Math.max(0,billed-paid);
+  const monthRows=months.filter(m=>monthly||(Number(m.nominal)||0)>0).map(m=>{
+    const amount=Number(m.nominal)||0;
+    const status=m.status||'Belum Bayar';
+    const monthRemaining=monthly?Math.max(0,tariff-amount):0;
+    return `<tr><td>${esc(m.bulan)}</td><td>${esc(status).toUpperCase()}</td><td class="num">${rupiah(amount)}</td><td class="num">${monthly?rupiah(monthRemaining):'-'}</td></tr>`;
   }).join('');
   const logo=document.querySelector('.top .logo')?.src||'';
   const isFree=tariff<=0;
@@ -2371,11 +2377,11 @@ function printIndividualPaymentStatus(id){
   <div class="info">
   <div><b>ID Santri:</b> ${esc(r.id)}</div><div><b>Nama:</b> ${esc(r.nama)}</div>
   <div><b>Unit:</b> ${esc(r.unit)}</div><div><b>Kelas:</b> ${esc(r.kelas)}</div>
-  <div><b>Tarif Syahriyyah / bulan:</b> ${rupiah(tariff)}</div><div><b>Status:</b> ${isFree?'GRATIS':esc(r.status)}</div>
+  <div><b>Jenis Pembayaran:</b> ${esc(typeName)}</div><div><b>Tarif:</b> ${rupiah(tariff)} ${monthly?'/ bulan':''}</div><div><b>Status:</b> ${isFree?'GRATIS':esc(r.status)}</div>
   </div>
-  <table><thead><tr><th>Bulan</th><th>Status</th><th class="num">Sudah Dibayar</th><th class="num">Sisa Tagihan</th></tr></thead><tbody>${monthRows}</tbody></table>
-  <div class="summary"><div class="sum"><b>Total Tagihan 12 Bulan</b>${rupiah(billed)}</div><div class="sum"><b>Total Sudah Dibayar</b>${rupiah(paid)}</div><div class="sum"><b>Sisa Tagihan</b>${rupiah(remaining)}</div></div>
-  <div class="note">${isFree?'Santri mendapatkan pembebasan biaya Syahriyyah. Tidak ada tagihan Syahriyyah untuk periode ini.':(paid>0?'Dokumen ini merupakan laporan status pembayaran berdasarkan data administrasi yayasan, bukan pengganti kwitansi transaksi.':'Berdasarkan data administrasi yayasan, belum tercatat pembayaran Syahriyyah untuk periode yang ditampilkan.')} Harap simpan dokumen ini sebagai informasi administrasi.</div>
+  <table><thead><tr><th>Periode</th><th>Status</th><th class="num">Sudah Dibayar</th><th class="num">Sisa Tagihan</th></tr></thead><tbody>${monthRows||'<tr><td colspan="4">Belum ada pembayaran yang tercatat.</td></tr>'}</tbody></table>
+  <div class="summary"><div class="sum"><b>${monthly?'Potensi Tagihan 12 Bulan':'Total Tagihan'}</b>${rupiah(billed)}</div><div class="sum"><b>Total Sudah Dibayar</b>${rupiah(paid)}</div><div class="sum"><b>Sisa Tagihan</b>${rupiah(remaining)}</div></div>
+  <div class="note">${isFree?'Santri mendapatkan pembebasan biaya untuk '+esc(typeName)+'. Tidak ada tagihan pada periode ini.':(paid>0?'Dokumen ini merupakan laporan status '+esc(typeName)+' berdasarkan data administrasi yayasan, bukan pengganti kwitansi transaksi.':'Berdasarkan data administrasi yayasan, belum tercatat pembayaran '+esc(typeName)+' untuk periode yang ditampilkan.')} Harap simpan dokumen ini sebagai informasi administrasi.</div>
   <div class="sign"><div>Pangalengan, ${new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'})}<br>Petugas Administrasi<br><br><br><b>________________________</b></div></div>
   </div>
   <div class="noprint" style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:24px">
@@ -2499,7 +2505,8 @@ function openPaymentEdit(row){
 function updateEditType(){
   const name=$('editJenis').value;
   const managed=(appConfig.paymentTypes||[]).find(t=>t.nama===name);
-  const monthly=name==='Pembayaran Syahriyyah'||(managed&&managed.skema==='Bulanan');
+  const current=editablePayments.find(x=>Number(x.row)===Number($('editRow').value));
+  const monthly=name==='Pembayaran Syahriyyah'||(managed&&managed.skema==='Bulanan')||!!(current&&current.bulan);
   const manual=name==='Lainnya';
   $('editBulanField').classList.toggle('hidden',!monthly);
   $('editKeteranganField').classList.toggle('hidden',!manual);
