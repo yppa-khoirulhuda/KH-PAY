@@ -1582,35 +1582,33 @@ function updatePayment_(data) {
     throw new Error('Transaksi yang akan diedit tidak valid.');
   }
   const jenis = String(data.jenisPembayaran || '').trim();
-  const isSyahriyyah = jenis === 'Pembayaran Syahriyyah';
   const isLainnya = jenis === 'Lainnya';
-  if (!isSyahriyyah && !isLainnya) throw new Error('Jenis pembayaran tidak valid.');
   ['tanggal', 'identitas', 'nominal', 'metode', 'penerima'].forEach(k => {
     if (!String(data[k] || '').trim()) throw new Error('Mohon lengkapi semua kolom wajib.');
   });
+  const newYear = String(data.tahunPelajaran || getDefaultAcademicYear_()).trim();
+  if (!/^20\d{2}\/20\d{2}$/.test(newYear)) throw new Error('Tahun pelajaran tidak valid.');
   const bulan = String(data.bulan || '').trim();
   const keterangan = String(data.keterangan || '').trim();
-  if (isSyahriyyah && !MONTH_COLUMNS[bulan]) throw new Error('Bulan pembayaran tidak valid.');
-  if (isLainnya && !keterangan) throw new Error('Keterangan pembayaran wajib diisi.');
   const nominal = Number(data.nominal);
   if (!Number.isFinite(nominal) || nominal <= 0) throw new Error('Nominal harus lebih dari 0.');
+  if (isLainnya && !keterangan) throw new Error('Keterangan pembayaran wajib diisi.');
 
   const ss = getSpreadsheet_();
-  const log = ensureTransactionSheet_(getSpreadsheet_());
+  const log = ensureTransactionSheet_(ss);
   const row = Number(data.row);
   if (row > log.getLastRow()) throw new Error('Transaksi tidak ditemukan.');
 
   const lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
-    const old = log.getRange(row, 1, 1, 13).getValues()[0];
+    const old = log.getRange(row, 1, 1, 14).getValues()[0];
     const oldId = String(old[2] || '').trim();
     const oldName = String(old[3] || '').trim();
     const oldType = String(old[10] || 'Pembayaran Syahriyyah').trim();
     const oldMonth = String(old[6] || '').trim();
     const oldAmount = Number(old[7]) || 0;
     const oldYear = String(old[12] || getDefaultAcademicYear_()).trim();
-    const newYear = String(data.tahunPelajaran || getDefaultAcademicYear_()).trim();
     const defaultYear = getDefaultAcademicYear_();
 
     const santriList = getSantriList_();
@@ -1618,10 +1616,67 @@ function updatePayment_(data) {
     const santri = santriList.find(s => s.id.toLowerCase() === key || s.nama.toLowerCase() === key);
     if (!santri) throw new Error('Santri tidak ditemukan. Gunakan ID atau nama santri yang terdaftar.');
 
+    const masterType = !isLainnya
+      ? readPaymentMasterRows_().find(t => t.nama === jenis && (t.tahunPelajaran === newYear || jenis === 'Pembayaran Syahriyyah'))
+      : null;
+    if (!isLainnya && !masterType && jenis !== 'Pembayaran Syahriyyah') {
+      throw new Error('Jenis pembayaran tidak ditemukan pada master pembayaran.');
+    }
+    const isMonthly = jenis === 'Pembayaran Syahriyyah' || (!!masterType && masterType.skema === 'Bulanan');
+    if (isMonthly && !MONTH_COLUMNS[bulan]) throw new Error('Bulan pembayaran tidak valid.');
+
     const source = ss.getSheetByName(SOURCE_SHEET);
     if (!source) throw new Error('Sheet sumber tidak ditemukan.');
+    const tariffInfo = !isLainnya
+      ? getEffectiveStudentPaymentRate_(santri, masterType || {
+          id: 'PAY-SYAHRIYYAH-' + defaultYear.replace('/', '-'),
+          nama: 'Pembayaran Syahriyyah', tarifUmum: 0
+        }, newYear)
+      : null;
+    const tariff = tariffInfo ? Number(tariffInfo.tarif) || 0 : 0;
 
-    // Kembalikan nilai transaksi lama dari rekap bulan lama, lalu terapkan transaksi baru.
+    const allRows = log.getLastRow() >= 2
+      ? log.getRange(2, 1, log.getLastRow() - 1, 14).getValues()
+      : [];
+    let paidBefore = 0;
+    const paidByMonth = {};
+    Object.keys(MONTH_COLUMNS).forEach(m => paidByMonth[m] = 0);
+    allRows.forEach((r, index) => {
+      if (index + 2 === row) return; // keluarkan transaksi yang sedang diedit
+      if (String(r[2] || '').trim() !== santri.id) return;
+      let rowType = String(r[10] || '').trim();
+      const rowMonth = String(r[6] || '').trim();
+      if (!rowType && MONTH_COLUMNS[rowMonth]) rowType = 'Pembayaran Syahriyyah';
+      if (rowType !== jenis || String(r[12] || defaultYear).trim() !== newYear) return;
+      const amount = Number(r[7]) || 0;
+      paidBefore += amount;
+      if (MONTH_COLUMNS[rowMonth]) paidByMonth[rowMonth] += amount;
+    });
+
+    if (!isLainnya) {
+      if (tariff <= 0) throw new Error('Tarif santri untuk jenis pembayaran ini GRATIS. Transaksi tidak dapat disimpan.');
+      if (isMonthly) {
+        const previousForMonth = paidByMonth[bulan] || 0;
+        if (jenis === 'Pembayaran Syahriyyah' && newYear === defaultYear) {
+          let legacyAmount = Number(String(source.getRange(santri.row, MONTH_COLUMNS[bulan]).getValue() || 0).replace(/[^0-9.-]/g, '')) || 0;
+          const oldStudentSame = oldId === santri.id;
+          if (oldType === 'Pembayaran Syahriyyah' && oldYear === defaultYear && oldStudentSame && oldMonth === bulan) {
+            legacyAmount = Math.max(0, legacyAmount - oldAmount);
+          }
+          if (legacyAmount > previousForMonth) paidByMonth[bulan] = legacyAmount;
+        }
+        const paid = Number(paidByMonth[bulan]) || 0;
+        const remaining = Math.max(0, tariff - paid);
+        if (remaining <= 0) throw new Error('Tagihan bulan ' + bulan + ' sudah LUNAS.');
+        if (nominal > remaining) throw new Error('Nominal melebihi sisa tagihan bulan ' + bulan + ': Rp ' + remaining.toLocaleString('id-ID') + '.');
+      } else {
+        const remaining = Math.max(0, tariff - paidBefore);
+        if (remaining <= 0) throw new Error('Tagihan ' + jenis + ' sudah LUNAS.');
+        if (nominal > remaining) throw new Error('Nominal melebihi sisa tagihan ' + jenis + ': Rp ' + remaining.toLocaleString('id-ID') + '.');
+      }
+    }
+
+    // Kembalikan nilai transaksi Syahriyyah lama, jika memang masuk ke rekap utama.
     if (oldType === 'Pembayaran Syahriyyah' && oldYear === defaultYear && MONTH_COLUMNS[oldMonth]) {
       const oldStudent = santriList.find(s => s.id === oldId) ||
         santriList.find(s => s.nama.toLowerCase() === oldName.toLowerCase());
@@ -1631,13 +1686,12 @@ function updatePayment_(data) {
         cell.setValue(Math.max(0, current - oldAmount));
       }
     }
-    if (isSyahriyyah && newYear === defaultYear) {
+    if (jenis === 'Pembayaran Syahriyyah' && newYear === defaultYear) {
       const cell = source.getRange(santri.row, MONTH_COLUMNS[bulan]);
       const current = Number(String(cell.getValue() || 0).toString().replace(/[^0-9.-]/g, '')) || 0;
       cell.setValue(current + nominal);
     }
 
-    // Catat jejak perubahan sebelum mengganti data transaksi.
     let audit = ss.getSheetByName('Audit Edit Pembayaran');
     if (!audit) {
       audit = ss.insertSheet('Audit Edit Pembayaran');
@@ -1646,19 +1700,18 @@ function updatePayment_(data) {
     }
     audit.appendRow([
       new Date(), row, oldId, oldName, oldType, oldMonth, oldAmount,
-      santri.id, santri.nama, jenis, isSyahriyyah ? bulan : '', nominal,
+      santri.id, santri.nama, jenis, isMonthly ? bulan : '', nominal,
       Session.getActiveUser().getEmail() || 'Pengguna aplikasi'
     ]);
 
     log.getRange(row, 1, 1, 13).setValues([[
       old[0] || new Date(), data.tanggal, santri.id, santri.nama,
-      santri.unit, santri.kelas, isSyahriyyah ? bulan : '', nominal,
+      santri.unit, santri.kelas, isMonthly ? bulan : '', nominal,
       data.metode, String(data.penerima).trim(), jenis,
-      isLainnya ? keterangan : '', String(data.tahunPelajaran || '').trim()
+      isLainnya ? keterangan : '', newYear
     ]]);
     log.getRange(row, 8).setNumberFormat('"Rp" #,##0');
-
-    return {ok:true, message:'Perubahan pembayaran berhasil disimpan. Rekap Syahriyyah dan catatan audit telah diperbarui.'};
+    return {ok:true, message:'Perubahan pembayaran berhasil disimpan dan dicatat pada audit pembayaran.'};
   } finally {
     lock.releaseLock();
   }
