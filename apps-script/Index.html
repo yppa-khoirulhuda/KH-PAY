@@ -754,6 +754,62 @@
       .other-item-row .field input{font-size:12px;padding:10px}
     }
 
+ 
+    /* Payment form visual refresh — styling only; existing IDs and behavior preserved */
+    #pagePembayaran{padding:clamp(22px,2.4vw,34px);border-radius:22px;box-shadow:0 14px 36px rgba(18,55,37,.075)}
+    #pagePembayaran>h2{display:flex;align-items:center;gap:12px;margin-bottom:7px;font-size:clamp(22px,2vw,27px);letter-spacing:-.035em;color:#123f2d}
+    #pagePembayaran>h2:before{content:"";width:5px;height:27px;flex:none;border-radius:8px;background:linear-gradient(180deg,#d6ad45,#176b42)}
+    #pagePembayaran>.desc{margin:0 0 23px 17px;font-size:13px;color:#718078}
+    #pagePembayaran #paymentForm>.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;column-gap:18px;row-gap:5px}
+    #pagePembayaran .grid>.field{min-width:0;margin:0 0 13px;padding:0}
+    #pagePembayaran label{margin:0 0 8px;color:#365342;font-size:12px;font-weight:800;letter-spacing:.015em}
+    #pagePembayaran input:not([type="hidden"]),#pagePembayaran select{min-height:48px;padding:12px 14px;border:1px solid #d5e1d8;border-radius:12px;background:#fff;color:#1e3829;font-size:14px;box-shadow:0 2px 5px rgba(22,65,42,.025)}
+    #pagePembayaran input:not([type="hidden"]):focus,#pagePembayaran select:focus{border-color:#6da17b;box-shadow:0 0 0 4px rgba(33,134,83,.10)}
+    #pagePembayaran input[readonly]{background:#f1f6f2;color:#456251;border-color:#dce8df;font-weight:650;cursor:default}
+    #pagePembayaran .hint{color:#7a8980;font-size:11px;line-height:1.55}
+    #pagePembayaran #santriSearchField{padding:15px 16px 14px;border:1px solid #d8e9dc;border-radius:16px;background:linear-gradient(145deg,#f6fbf7,#eef6f0);box-shadow:inset 0 1px 0 rgba(255,255,255,.85)}
+    #pagePembayaran #santriSearchField>label{color:#185638;font-size:12px}
+    #pagePembayaran #identitas{border:1px solid #b9d1bf;background:#fff;font-weight:650}
+    #pagePembayaran #santriLoadInfo{display:block;margin-top:8px}
+    #pagePembayaran #santriSearchField>.actions{margin-top:9px!important}
+    #pagePembayaran .student-info-field{padding:12px 13px!important;border:1px solid #e3ece5;border-radius:14px;background:#fbfdfb}
+    #pagePembayaran .student-info-field label{color:#718078;font-size:10px;text-transform:uppercase;letter-spacing:.06em}
+    #pagePembayaran .student-info-field input{min-height:43px;background:#f0f5f1;border-color:#e0e9e2}
+    #pagePembayaran .payment-type-field{padding:15px 16px!important;border:1px solid #dce9df;border-radius:15px;background:#fbfdfb}
+    #pagePembayaran #jenisPembayaran{min-height:51px;border-color:#c9dbcd;font-weight:700}
+    #pagePembayaran #tahunPembayaranField{padding:13px 14px!important;border:1px solid #e0eae2;border-radius:14px;background:#fbfdfb}
+    #pagePembayaran #tahunPelajaran{font-size:15px;font-weight:800;color:#1b5837}
+    #pagePembayaran .payment-amount-field{padding:13px 14px!important;border:1px solid #dce9df;border-radius:14px;background:#f8fbf8}
+    #pagePembayaran #nominal{min-height:49px;background:#edf5ef;color:#145238;border-color:#cfe0d3;font-size:16px;font-weight:850;font-variant-numeric:tabular-nums}
+    #pagePembayaran .payment-method-field select{font-weight:650}
+    #pagePembayaran .payment-receiver-field{padding:13px 14px!important;border:1px solid #e0eae2;border-radius:14px;background:#fbfdfb}
+    #pagePembayaran #penerima{background:#f0f5f1;color:#315943}
+    #pagePembayaran #bulanField,#pagePembayaran #keteranganField{padding:17px!important;border:1px solid #dce9df;border-radius:16px;background:linear-gradient(145deg,#fbfdfb,#f5faf6)}
+    #pagePembayaran #bulanField>label,#pagePembayaran #keteranganField>label{color:#185638;font-size:13px}
+    #pagePembayaran #monthStatusInfo,#pagePembayaran #otherPaymentSummary{margin-top:12px}
+    #pagePembayaran #saveBtn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:50px;min-width:220px;margin-top:6px;padding:14px 23px;border:1px solid #145c38;border-radius:13px;background:linear-gradient(120deg,#103b2b,#176b42 70%,#218653);box-shadow:0 8px 18px rgba(23,107,66,.18);font-size:13px;font-weight:850;letter-spacing:.035em}
+    #pagePembayaran #saveBtn:before{content:"✓";font-size:16px}
+    #pagePembayaran #saveBtn:hover{box-shadow:0 11px 22px rgba(23,107,66,.22);filter:brightness(1.04)}
+    #pagePembayaran #paymentStatus:empty{display:none}
+    #pagePembayaran #paymentStatus:not(:empty){padding:13px 15px;border:1px solid #d9e8dc;border-radius:12px;background:#f3f8f4;color:#28533a}
+    #pagePembayaran #receiptPanel{margin-top:20px;padding-top:18px;border-top:1px solid #e7eee8}
+    #pagePembayaran .receipt-actions{margin-bottom:14px}
+    @media(max-width:760px){
+      #pagePembayaran{padding:18px}
+      #pagePembayaran #paymentForm>.grid{grid-template-columns:1fr;gap:0}
+      #pagePembayaran .grid>.field.full{grid-column:1}
+      #pagePembayaran #santriSearchField{padding:13px}
+      #pagePembayaran .student-info-field{padding:11px!important}
+      #pagePembayaran #bulanField,#pagePembayaran #keteranganField{padding:13px!important}
+      #pagePembayaran #saveBtn{width:100%;min-width:0}
+    }
+    @media(max-width:420px){
+      #pagePembayaran{padding:14px}
+      #pagePembayaran>h2{font-size:21px}
+      #pagePembayaran input:not([type="hidden"]),#pagePembayaran select{font-size:13px;min-height:46px}
+      #pagePembayaran #nominal{font-size:15px}
+    }
+
   </style>
 </head>
 <body>
@@ -836,15 +892,15 @@
   <section id="pagePembayaran" class="panel hidden">
     <h2>Input Pembayaran</h2><p class="desc">Pilih santri, jenis pembayaran, lalu simpan transaksi.</p>
     <form id="paymentForm"><div class="grid">
-      <div class="field"><label for="tanggal">Tanggal Pembayaran *</label><input id="tanggal" type="date" required></div>
+      <div class="field payment-date-field"><label for="tanggal">Tanggal Pembayaran *</label><input id="tanggal" type="date" required></div>
       <div class="field" id="santriSearchField"><label for="identitas">Cari ID atau Nama Santri *</label><input id="identitas" list="santriOptions" placeholder="Ketik ID atau nama santri..." autocomplete="off" aria-autocomplete="list" aria-controls="santriSuggest" required>
       <div id="santriSuggest" class="santri-suggest hidden" role="listbox" aria-label="Hasil pencarian santri"></div>
       <small id="santriLoadInfo" class="hint">Memuat data santri...</small><datalist id="santriOptions"></datalist><div class="actions" style="margin-top:7px"><button type="button" class="btn secondary small" onclick="openQrScanner()">▦ Scan QR Santri</button></div><div id="scannerPanel" class="scanner-panel hidden"><div id="qr-reader"></div><div class="actions" style="justify-content:center;margin-top:8px"><button type="button" class="btn secondary small" onclick="closeQrScanner()">Tutup Kamera</button></div><div id="scannerStatus" class="hint"></div></div><div class="hint">Hanya santri berstatus Aktif yang dapat dipilih.</div></div>
-      <div class="field"><label>ID Santri</label><input id="idSantri" readonly placeholder="Otomatis terisi"></div>
-      <div class="field"><label>Nama Santri</label><input id="namaSantri" readonly placeholder="Otomatis terisi"></div>
-      <div class="field"><label>Unit Pendidikan</label><input id="unit" readonly placeholder="Otomatis terisi"></div>
-      <div class="field"><label>Kelas</label><input id="kelas" readonly placeholder="Otomatis terisi"></div>
-      <div class="field full"><label for="jenisPembayaran">Jenis Pembayaran *</label><select id="jenisPembayaran" required><option value="">Pilih jenis pembayaran</option><option value="Pembayaran Syahriyyah">Pembayaran Syahriyyah</option><option value="Lainnya">Lainnya</option></select></div>
+      <div class="field student-info-field"><label>ID Santri</label><input id="idSantri" readonly placeholder="Otomatis terisi"></div>
+      <div class="field student-info-field"><label>Nama Santri</label><input id="namaSantri" readonly placeholder="Otomatis terisi"></div>
+      <div class="field student-info-field"><label>Unit Pendidikan</label><input id="unit" readonly placeholder="Otomatis terisi"></div>
+      <div class="field student-info-field"><label>Kelas</label><input id="kelas" readonly placeholder="Otomatis terisi"></div>
+      <div class="field full payment-type-field"><label for="jenisPembayaran">Jenis Pembayaran *</label><select id="jenisPembayaran" required><option value="">Pilih jenis pembayaran</option><option value="Pembayaran Syahriyyah">Pembayaran Syahriyyah</option><option value="Lainnya">Lainnya</option></select></div>
       <div class="field" id="tahunPembayaranField"><label for="tahunPelajaran">Tahun Pelajaran *</label><input id="tahunPelajaran" type="text" readonly required placeholder="Otomatis setelah santri dipilih"><div id="tahunPelajaranInfo" class="hint">Pilih santri untuk mencari tahun pelajaran yang masih memiliki tunggakan.</div></div>
       <div class="field full" id="bulanField">
         <label>Pilih Bulan Syahriyyah * <span class="hint" style="display:inline">(bisa pilih beberapa bulan sekaligus)</span></label>
@@ -861,9 +917,9 @@
         <div class="actions" style="margin-top:10px"><button type="button" class="btn secondary small" onclick="addOtherPaymentItem()">＋ Tambah Jenis Pembayaran</button></div>
         <div id="otherPaymentSummary" class="other-payment-summary">Belum ada rincian pembayaran.</div>
       </div>
-      <div class="field"><label for="nominal">Nominal Pembayaran (Rp) *</label><input id="nominal" type="number" min="1" step="1" placeholder="Terisi otomatis dari rincian bulan" required></div>
-      <div class="field"><label for="metode">Metode Pembayaran *</label><select id="metode" required><option value="">Pilih metode</option><option>Tunai</option><option>Transfer Bank</option><option>QRIS</option></select></div>
-      <div class="field full"><label for="penerima">Penerima Pembayaran</label><input id="penerima" readonly placeholder="Terisi otomatis sesuai akun yang login" required><div class="hint">Nama penerima mengikuti nama akun KH PAY yang sedang digunakan.</div></div>
+      <div class="field payment-amount-field"><label for="nominal">Nominal Pembayaran (Rp) *</label><input id="nominal" type="number" min="1" step="1" placeholder="Terisi otomatis dari rincian bulan" required></div>
+      <div class="field payment-method-field"><label for="metode">Metode Pembayaran *</label><select id="metode" required><option value="">Pilih metode</option><option>Tunai</option><option>Transfer Bank</option><option>QRIS</option></select></div>
+      <div class="field full payment-receiver-field"><label for="penerima">Penerima Pembayaran</label><input id="penerima" readonly placeholder="Terisi otomatis sesuai akun yang login" required><div class="hint">Nama penerima mengikuti nama akun KH PAY yang sedang digunakan.</div></div>
     </div><button id="saveBtn" class="btn" type="submit">SIMPAN PEMBAYARAN</button><div id="paymentStatus" class="status"></div></form>
     <section id="receiptPanel" class="hidden">
       <div class="receipt-actions"><button type="button" class="btn" onclick="printReceipt()">Cetak Kwitansi</button><button type="button" class="btn secondary" id="downloadReceiptBtn" onclick="downloadReceiptPDF()">Download PDF</button></div>
