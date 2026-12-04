@@ -2047,7 +2047,7 @@ function loadAppConfig(){
     $('statusTahun').innerHTML=opts;
     $('filterTahun').value=appConfig.defaultYear||'';
     $('statusTahun').value=appConfig.defaultYear||'';
-    const dynamicTypes=(appConfig.paymentTypes||[]).map(t=>'<option value="'+esc(t.nama)+'">'+esc(t.nama)+'</option>').join('');
+    const dynamicTypes=(appConfig.paymentTypes||[]).map(t=>'<option value="'+esc(t.nama)+'">'+esc(t.nama)+(t.status==='Nonaktif'?' (Nonaktif)':'')+'</option>').join('');
     $('editType').innerHTML=dynamicTypes+'<option value="Lainnya">Lainnya (bebas)</option>';
     $('editJenis').innerHTML=dynamicTypes+'<option value="Lainnya">Lainnya (bebas)</option>';
     $('filterJenis').innerHTML='<option value="">Semua jenis</option>'+dynamicTypes+'<option value="Lainnya">Lainnya (bebas)</option>';
