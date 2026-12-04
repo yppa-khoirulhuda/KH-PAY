@@ -385,21 +385,28 @@ function getOrCreateOtherPaymentSheet_(ss, log) {
   let recap = ss.getSheetByName(OTHER_PAYMENT_SHEET);
   if (recap) return recap;
 
-  recap = ss.insertSheet(OTHER_PAYMENT_SHEET);
-  recap.getRange(1, 1).setValue('REKAP PEMBAYARAN LAINNYA');
-  recap.getRange(2, 1).setValue('TOTAL PENERIMAAN');
-  recap.getRange(2, 2).setFormula('=SUM(G5:G)');
-  recap.getRange(4, 1, 1, 9).setValues([[
-    'Tanggal Pembayaran', 'ID Santri', 'Nama Santri', 'Unit Pendidikan',
-    'Kelas', 'Keterangan Pembayaran', 'Nominal (Rp)', 'Metode Pembayaran', 'Penerima'
-  ]]);
-  recap.setFrozenRows(4);
+  if (!recap) {
+    recap = ss.insertSheet(OTHER_PAYMENT_SHEET);
+    recap.getRange(1, 1).setValue('REKAP PEMBAYARAN LAINNYA');
+    recap.getRange(2, 1).setValue('TOTAL PENERIMAAN');
+    recap.getRange(2, 2).setFormula('=SUM(G5:G)');
+    recap.getRange(4, 1, 1, 10).setValues([[
+      'Tanggal Pembayaran', 'ID Santri', 'Nama Santri', 'Unit Pendidikan',
+      'Kelas', 'Jenis Pembayaran', 'Nominal (Rp)', 'Metode Pembayaran',
+      'Penerima', 'Nomor Kwitansi'
+    ]]);
+    recap.setFrozenRows(4);
 
-  if (log && log.getLastRow() >= 2) {
-    const oldRows = log.getRange(2, 1, log.getLastRow() - 1, 14).getValues();
-    const migrated = oldRows.filter(r => String(r[10] || '').trim() === 'Lainnya')
-      .map(r => [r[1], r[2], r[3], r[4], r[5], r[11], r[7], r[8], r[9]]);
-    if (migrated.length) recap.getRange(5, 1, migrated.length, 9).setValues(migrated);
+    if (log && log.getLastRow() >= 2) {
+      const oldRows = log.getRange(2, 1, log.getLastRow() - 1, 14).getValues();
+      const migrated = oldRows.filter(r => String(r[10] || '').trim() === 'Lainnya')
+        .map(r => [r[1], r[2], r[3], r[4], r[5], r[11], r[7], r[8], r[9], r[13] || '']);
+      if (migrated.length) recap.getRange(5, 1, migrated.length, 10).setValues(migrated);
+    }
+  } else {
+    if (recap.getMaxColumns() < 10) recap.insertColumnsAfter(recap.getMaxColumns(), 10 - recap.getMaxColumns());
+    if (!String(recap.getRange(4, 6).getValue()).trim()) recap.getRange(4, 6).setValue('Jenis Pembayaran');
+    if (!String(recap.getRange(4, 10).getValue()).trim()) recap.getRange(4, 10).setValue('Nomor Kwitansi');
   }
 
   formatOtherPaymentSheet_(recap);
@@ -412,8 +419,8 @@ function formatOtherPaymentSheet_(recap) {
   // Judul tetap di A1; tidak menggabungkan ulang sel agar aman saat transaksi berikutnya.
   recap.getRange(1, 1).setFontWeight('bold').setFontSize(14);
   recap.getRange(2, 1, 1, 2).setFontWeight('bold');
-  recap.getRange(4, 1, 1, 9).setFontWeight('bold').setBackground('#176b42').setFontColor('#ffffff');
-  recap.autoResizeColumns(1, 9);
+  recap.getRange(4, 1, 1, 10).setFontWeight('bold').setBackground('#176b42').setFontColor('#ffffff');
+  recap.autoResizeColumns(1, 10);
 }
 
 function savePayment_(data) {
@@ -430,7 +437,7 @@ function savePayment_(data) {
   const tahunPelajaran = String(data.tahunPelajaran || '').trim();
   if (!/^20\d{2}\/20\d{2}$/.test(tahunPelajaran)) throw new Error('Pilih tahun pelajaran yang valid.');
   const keterangan = String(data.keterangan || '').trim();
-  if (isLainnya && !keterangan) throw new Error('Keterangan untuk pembayaran Lainnya wajib diisi.');
+  let rincianLainnya = [];
 
   let allocations = [];
   let nominal = 0;
@@ -458,8 +465,30 @@ function savePayment_(data) {
       nominal += item.nominal;
     });
   } else {
-    nominal = Number(data.nominal);
-    if (!Number.isFinite(nominal) || nominal <= 0) throw new Error('Nominal harus lebih dari 0.');
+    if (Array.isArray(data.rincianLainnya) && data.rincianLainnya.length) {
+      if (data.rincianLainnya.length > 30) throw new Error('Maksimal 30 jenis pembayaran dalam satu kwitansi.');
+      rincianLainnya = data.rincianLainnya.map(item => ({
+        jenis: String(item && (item.jenis || item.keterangan || item.nama) || '').trim(),
+        nominal: Number(item && item.nominal)
+      }));
+    } else {
+      // Kompatibilitas dengan formulir lama: satu keterangan dan satu nominal.
+      rincianLainnya = [{jenis: keterangan, nominal: Number(data.nominal)}];
+    }
+
+    if (!rincianLainnya.length) throw new Error('Tambahkan minimal satu jenis pembayaran lainnya.');
+    const seenTypes = {};
+    rincianLainnya.forEach(item => {
+      if (!item.jenis) throw new Error('Nama jenis pembayaran lainnya wajib diisi.');
+      if (item.jenis.length > 120) throw new Error('Nama jenis pembayaran maksimal 120 karakter.');
+      if (!Number.isFinite(item.nominal) || item.nominal <= 0) {
+        throw new Error('Nominal untuk ' + item.jenis + ' harus lebih dari 0.');
+      }
+      const duplicateKey = item.jenis.toLowerCase();
+      if (seenTypes[duplicateKey]) throw new Error('Jenis pembayaran "' + item.jenis + '" tercantum lebih dari satu kali. Gabungkan nominalnya dalam satu baris.');
+      seenTypes[duplicateKey] = true;
+      nominal += item.nominal;
+    });
   }
 
   const ss = getSpreadsheet_();
@@ -527,13 +556,15 @@ function savePayment_(data) {
           item.bulan, item.nominal, data.metode, receiver,
           jenis, '', tahunPelajaran, nomorKwitansi
         ])
-      : [[
+      : rincianLainnya.map(item => [
           new Date(), data.tanggal, santri.id, santri.nama, santri.unit, santri.kelas,
-          '', nominal, data.metode, receiver,
-          jenis, keterangan, tahunPelajaran, nomorKwitansi
-        ]];
+          '', item.nominal, data.metode, receiver,
+          jenis, item.jenis, tahunPelajaran, nomorKwitansi
+        ]);
 
     const sourceOriginals = [];
+    let recap = null;
+    let recapStartRow = 0;
     try {
       // Simpan setiap alokasi sebagai baris bulanan terpisah, dengan satu nomor kwitansi
       // yang sama untuk satu kali pembayaran beberapa bulan.
@@ -551,11 +582,13 @@ function savePayment_(data) {
       }
 
       if (isLainnya) {
-        const recap = getOrCreateOtherPaymentSheet_(ss, log);
-        recap.appendRow([
+        recap = getOrCreateOtherPaymentSheet_(ss, log);
+        recapStartRow = recap.getLastRow() + 1;
+        const recapRows = rincianLainnya.map(item => [
           data.tanggal, santri.id, santri.nama, santri.unit, santri.kelas,
-          keterangan, nominal, data.metode, receiver
+          item.jenis, item.nominal, data.metode, receiver, nomorKwitansi
         ]);
+        recap.getRange(recapStartRow, 1, recapRows.length, 10).setValues(recapRows);
         formatOtherPaymentSheet_(recap);
       }
     } catch (writeError) {
@@ -563,6 +596,12 @@ function savePayment_(data) {
         try { original.cell.setValue(original.value); } catch (rollbackError) {}
       });
       try { log.deleteRows(nextRow, transactionRows.length); } catch (rollbackLogError) {}
+      if (recap && recapStartRow && recap.getLastRow() >= recapStartRow) {
+        try {
+          const rollbackCount = Math.min(transactionRows.length, recap.getLastRow() - recapStartRow + 1);
+          if (rollbackCount > 0) recap.deleteRows(recapStartRow, rollbackCount);
+        } catch (rollbackRecapError) {}
+      }
       throw writeError;
     }
 
@@ -578,6 +617,7 @@ function savePayment_(data) {
       bulan: isSyahriyyah ? monthNames.join(', ') : '',
       bulanList: isSyahriyyah ? monthNames : [],
       rincianBulan: isSyahriyyah ? allocations : [],
+      rincianLainnya: isLainnya ? rincianLainnya : [],
       totalNominal: nominal,
       totalBulan: updatesCurrentYearSummary && allocations.length === 1
         ? Number(balancesByMonth[allocations[0].bulan].dibayar) + allocations[0].nominal
