@@ -2188,6 +2188,7 @@ function updateStatusClasses(){
   if(classes.includes(current)) $('statusKelas').value=current;
 }
 $('statusUnit').addEventListener('change',updateStatusClasses);
+$('statusBayar').addEventListener('change',renderPaymentStatus);
 function loadPaymentStatus(){
   const filters={tahunPelajaran:$('statusTahun').value,unit:$('statusUnit').value,kelas:$('statusKelas').value,bulan:$('statusBulan').value,jenis:$('statusJenis').value};
   $('paymentStatusTable').textContent='Menghitung status pembayaran...';
@@ -2356,7 +2357,10 @@ function printIndividualPaymentStatus(id){
 }
 
 function resetPaymentStatusFilters(){
-  $('statusTahun').value=appConfig.defaultYear||'';$('statusUnit').value='';$('statusBulan').value='';$('statusJenis').value='Pembayaran Syahriyyah';$('statusSearch').value='';$('statusBayar').value='';updateStatusClasses();loadPaymentStatus();
+  $('statusTahun').value=appConfig.defaultYear||'';
+  $('statusUnit').value='';$('statusKelas').value='';$('statusBulan').value='';
+  $('statusJenis').value='Pembayaran Syahriyyah';$('statusSearch').value='';$('statusBayar').value='';
+  updateStatusClasses();loadPaymentStatus();
 }
 function printPaymentStatus(){window.print();}
 
