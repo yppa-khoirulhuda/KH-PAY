@@ -1142,8 +1142,9 @@ function getPaymentStatusReport_(filters) {
         totalTagihan = 0;
         sisaTagihan = 0;
       } else if (!bulanDitagihkan) {
-        const advanceTariffPaid = monthFilter && paidInAdvance >= tariff && tariff > 0;
-        if (advanceTariffPaid) status = 'Dibayar di Muka';
+        const allFutureMonthsPaid = futureMonthsSelected.length > 0 && tariff > 0 &&
+          futureMonthsSelected.every(month => Number(item.byMonth[month] || 0) >= tariff);
+        if (allFutureMonthsPaid) status = 'Dibayar di Muka';
         else if (paidInAdvance > 0) status = 'Pembayaran di Muka (Parsial)';
         else status = 'Belum Jatuh Tempo';
       } else {
