@@ -1089,8 +1089,11 @@ function getPaymentStatusReport_(filters) {
       let monthStatus;
       if (jenisFilter === 'Pembayaran Syahriyyah') {
         if (tariff <= 0) monthStatus = 'GRATIS';
-        else if (index >= dueMonthCount) monthStatus = 'Belum Jatuh Tempo';
-        else if (syahriyyahAmount >= tariff) monthStatus = 'Lunas';
+        else if (index >= dueMonthCount) {
+          if (syahriyyahAmount >= tariff && tariff > 0) monthStatus = 'Dibayar di Muka';
+          else if (syahriyyahAmount > 0) monthStatus = 'Pembayaran di Muka (Parsial)';
+          else monthStatus = 'Belum Jatuh Tempo';
+        } else if (syahriyyahAmount >= tariff) monthStatus = 'Lunas';
         else if (syahriyyahAmount > 0) monthStatus = 'Belum Lunas';
         else monthStatus = 'Belum Bayar';
       } else {
@@ -1111,6 +1114,12 @@ function getPaymentStatusReport_(filters) {
       : dueMonths;
     const syahriyyahPaid = monthsToAssess.reduce((sum, month) =>
       sum + Number(item.byMonth[month] || 0), 0);
+    const futureMonthsSelected = monthFilter
+      ? (MONTH_COLUMNS[monthFilter] && !dueMonths.includes(monthFilter) ? [monthFilter] : [])
+      : monthNames.slice(dueMonthCount);
+    const paidInAdvance = isSyahriyyahView
+      ? futureMonthsSelected.reduce((sum, month) => sum + Number(item.byMonth[month] || 0), 0)
+      : 0;
     const otherMonths = monthFilter ? [monthFilter] : monthNames;
     const otherPaid = otherMonths.reduce((sum, month) =>
       sum + Number(item.otherByMonth[month] || 0), 0);
@@ -1133,7 +1142,10 @@ function getPaymentStatusReport_(filters) {
         totalTagihan = 0;
         sisaTagihan = 0;
       } else if (!bulanDitagihkan) {
-        status = 'Belum Jatuh Tempo';
+        const advanceTariffPaid = monthFilter && paidInAdvance >= tariff && tariff > 0;
+        if (advanceTariffPaid) status = 'Dibayar di Muka';
+        else if (paidInAdvance > 0) status = 'Pembayaran di Muka (Parsial)';
+        else status = 'Belum Jatuh Tempo';
       } else {
         bulanLunas = monthsToAssess.filter(month =>
           Number(item.byMonth[month] || 0) >= tariff
@@ -1158,6 +1170,7 @@ function getPaymentStatusReport_(filters) {
       tarif: isSyahriyyahView ? tariff : null,
       totalTagihan,
       dibayar: paidAmount,
+      dibayarDimuka: paidInAdvance,
       sisaTagihan,
       bulanDitagihkan,
       bulanLunas,
@@ -1185,6 +1198,7 @@ function getPaymentStatusReport_(filters) {
     adaPembayaran: countByStatus('Ada Pembayaran'),
     totalTagihan,
     totalDibayar: rows.reduce((sum, row) => sum + (Number(row.dibayar) || 0), 0),
+    totalDibayarDimuka: rows.reduce((sum, row) => sum + (Number(row.dibayarDimuka) || 0), 0),
     totalSisaTagihan,
     hasBillData,
     dueMonthCount,
