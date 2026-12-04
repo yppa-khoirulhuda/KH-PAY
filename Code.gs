@@ -3,6 +3,8 @@ const SOURCE_SHEET = 'Pembayaran Infak';
 const FIRST_DATA_ROW = 6;
 const TRANSACTION_SHEET = 'Riwayat Pembayaran';
 const OTHER_PAYMENT_SHEET = 'Rekap Pembayaran Lainnya';
+const PAYMENT_MASTER_SHEET = 'Master Jenis Pembayaran';
+const STUDENT_RATE_SHEET = 'Tarif Khusus Pembayaran';
 const STATUS_COL = 23; // Kolom W; S:V sudah dipakai total/tagihan/tunggakan/status lama
 
 const UNITS = [
@@ -32,7 +34,11 @@ const API_ACTIONS = {
   addSantri: addSantri_, updateSantri: updateSantri_, setSantriStatus: setSantriStatus_,
   savePayment: savePayment_, importLegacyMonthlyPayments: importLegacyMonthlyPayments_,
   getDashboardData: getDashboardData_, getReportData: getReportData_,
-  getPaymentStatusReport: getPaymentStatusReport_, getStudentUnpaidAcademicYear: getStudentUnpaidAcademicYear_, getEditablePayments: getEditablePayments_,
+  getPaymentStatusReport: getPaymentStatusReport_, getStudentUnpaidAcademicYear: getStudentUnpaidAcademicYear_,
+  getPaymentManagementData: getPaymentManagementData_, getStudentPaymentOptions: getStudentPaymentOptions_,
+  savePaymentType: savePaymentType_, setPaymentTypeStatus: setPaymentTypeStatus_,
+  saveStudentPaymentRate: saveStudentPaymentRate_, deleteStudentPaymentRate: deleteStudentPaymentRate_,
+  getEditablePayments: getEditablePayments_,
   updatePayment: updatePayment_
 };
 function getUserSheet_(){
@@ -165,12 +171,17 @@ function apiCall(token,action,args){
   if(action==='createUser') return createUser_(user,args[0]);
   if(action==='setUserStatus') return setUserStatus_(user,args[0],args[1]);
 
+  const paymentManagementActions=['getPaymentManagementData','savePaymentType','setPaymentTypeStatus','saveStudentPaymentRate','deleteStudentPaymentRate'];
+  if(paymentManagementActions.includes(action) && !['Admin Utama','Admin Yayasan'].includes(user.role)) {
+    throw new Error('Hanya Admin Yayasan atau Admin Utama yang dapat mengelola jenis dan tarif pembayaran.');
+  }
+
   const adminRoles=['Admin Utama','Admin Yayasan'];
   const financeRoles=['Admin Utama','Admin Yayasan','Bendahara'];
   const unitReadRoles=['Kepala Unit','Operator Unit'];
   const unitWriteRoles=['Operator Unit'];
-  const financeActions=['getAppConfig','getSantriList','getStudentDirectory','getDashboardData','getReportData','getPaymentStatusReport','getStudentUnpaidAcademicYear','getEditablePayments','savePayment','updatePayment'];
-  const unitActions=['getAppConfig','getSantriList','getStudentDirectory','getDashboardData','getReportData','getPaymentStatusReport','getStudentUnpaidAcademicYear','getEditablePayments','addSantri','updateSantri','setSantriStatus','savePayment','updatePayment'];
+  const financeActions=['getAppConfig','getSantriList','getStudentDirectory','getDashboardData','getReportData','getPaymentStatusReport','getStudentUnpaidAcademicYear','getStudentPaymentOptions','getEditablePayments','savePayment','updatePayment'];
+  const unitActions=['getAppConfig','getSantriList','getStudentDirectory','getDashboardData','getReportData','getPaymentStatusReport','getStudentUnpaidAcademicYear','getStudentPaymentOptions','getEditablePayments','addSantri','updateSantri','setSantriStatus','savePayment','updatePayment'];
   if(adminRoles.includes(user.role)) {
     // Admin Yayasan dapat mengelola operasional, tetapi pengelolaan akun hanya Admin Utama.
   } else if(user.role==='Bendahara') {
@@ -197,6 +208,7 @@ function apiCall(token,action,args){
       args[0]=Object.assign({},args[0]||{},{unit:user.unit});
     }
     if(action==='getStudentUnpaidAcademicYear') unitCheck_(user,args[0]);
+    if(action==='getStudentPaymentOptions') unitCheck_(user,args[0]);
     if(action==='getEditablePayments') return API_ACTIONS[action]().filter(r=>r.unit===user.unit);
     if(action==='addSantri'){
       args[0]=Object.assign({},args[0]||{},{unit:user.unit});
@@ -288,6 +300,299 @@ function getSantriList_() {
 function getStudentDirectory_() {
   return getAllSantri_().sort((a, b) => a.nama.localeCompare(b.nama, 'id'));
 }
+
+
+function ensurePaymentManagementSheets_() {
+  const ss = getSpreadsheet_();
+  let master = ss.getSheetByName(PAYMENT_MASTER_SHEET);
+  if (!master) {
+    master = ss.insertSheet(PAYMENT_MASTER_SHEET);
+    master.getRange(1, 1, 1, 9).setValues([[
+      'ID Pembayaran', 'Nama Pembayaran', 'Skema Tagihan', 'Tahun Pelajaran',
+      'Tarif Umum (Rp)', 'Status', 'Keterangan', 'Dibuat', 'Diubah'
+    ]]);
+    master.setFrozenRows(1);
+  }
+  let rates = ss.getSheetByName(STUDENT_RATE_SHEET);
+  if (!rates) {
+    rates = ss.insertSheet(STUDENT_RATE_SHEET);
+    rates.getRange(1, 1, 1, 10).setValues([[
+      'ID Tarif', 'ID Santri', 'Nama Santri', 'ID Pembayaran', 'Nama Pembayaran',
+      'Tahun Pelajaran', 'Tarif Khusus (Rp)', 'Status Tarif', 'Catatan', 'Diubah'
+    ]]);
+    rates.setFrozenRows(1);
+  }
+
+  const currentYear = getDefaultAcademicYear_();
+  const existing = master.getLastRow() >= 2
+    ? master.getRange(2, 1, master.getLastRow() - 1, 9).getValues()
+    : [];
+  const hasSyahriyyah = existing.some(r =>
+    String(r[1] || '').trim() === 'Pembayaran Syahriyyah' &&
+    String(r[3] || '').trim() === currentYear
+  );
+  if (!hasSyahriyyah) {
+    master.appendRow([
+      'PAY-SYAHRIYYAH-' + currentYear.replace('/', '-'),
+      'Pembayaran Syahriyyah', 'Bulanan', currentYear, 0, 'Aktif',
+      'Tarif mengikuti tarif Syahriyyah pada data santri, kecuali ada penyesuaian khusus.',
+      new Date(), new Date()
+    ]);
+  }
+  return {master, rates};
+}
+
+function readPaymentMasterRows_() {
+  const sheets = ensurePaymentManagementSheets_();
+  if (sheets.master.getLastRow() < 2) return [];
+  return sheets.master.getRange(2, 1, sheets.master.getLastRow() - 1, 9).getValues()
+    .filter(r => String(r[0] || '').trim() && String(r[1] || '').trim())
+    .map(r => ({
+      id: String(r[0]).trim(), nama: String(r[1]).trim(),
+      skema: String(r[2] || 'Sekali Bayar').trim(),
+      tahunPelajaran: String(r[3] || '').trim(),
+      tarifUmum: Number(r[4]) || 0,
+      status: String(r[5] || 'Aktif').trim(),
+      keterangan: String(r[6] || '').trim()
+    }));
+}
+
+function readStudentPaymentRates_() {
+  const sheets = ensurePaymentManagementSheets_();
+  if (sheets.rates.getLastRow() < 2) return [];
+  return sheets.rates.getRange(2, 1, sheets.rates.getLastRow() - 1, 10).getValues()
+    .filter(r => String(r[0] || '').trim())
+    .map(r => ({
+      id: String(r[0]).trim(), idSantri: String(r[1]).trim(),
+      namaSantri: String(r[2]).trim(), idPembayaran: String(r[3]).trim(),
+      namaPembayaran: String(r[4]).trim(), tahunPelajaran: String(r[5]).trim(),
+      tarif: Number(r[6]) || 0, statusTarif: String(r[7] || 'Khusus').trim(),
+      keterangan: String(r[8] || '').trim()
+    }));
+}
+
+function getPaymentManagementData_() {
+  const types = readPaymentMasterRows_();
+  const rates = readStudentPaymentRates_();
+  const students = getAllSantri_().filter(s => s.status.toLowerCase() === 'aktif')
+    .map(s => ({id: s.id, nama: s.nama, unit: s.unit, kelas: s.kelas}));
+  return {types, rates, students, years: getAppConfig_().years, defaultYear: getDefaultAcademicYear_()};
+}
+
+function savePaymentType_(data) {
+  data = data || {};
+  const name = String(data.nama || '').trim();
+  const scheme = String(data.skema || '').trim();
+  const year = String(data.tahunPelajaran || '').trim();
+  const tariff = Number(data.tarifUmum || 0);
+  if (!name) throw new Error('Nama pembayaran wajib diisi.');
+  if (name.length > 100) throw new Error('Nama pembayaran maksimal 100 karakter.');
+  if (!['Bulanan', 'Sekali Bayar'].includes(scheme)) throw new Error('Pilih skema tagihan yang valid.');
+  if (!/^20\d{2}\/20\d{2}$/.test(year)) throw new Error('Tahun pelajaran tidak valid.');
+  if (!Number.isFinite(tariff) || tariff < 0) throw new Error('Tarif umum harus nol atau lebih.');
+  if (name.toLowerCase() === 'lainnya') throw new Error('Nama "Lainnya" dicadangkan untuk pencatatan rincian bebas.');
+  if (name === 'Pembayaran Syahriyyah' && scheme !== 'Bulanan') throw new Error('Pembayaran Syahriyyah harus menggunakan skema Bulanan.');
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const {master} = ensurePaymentManagementSheets_();
+    const values = master.getLastRow() >= 2
+      ? master.getRange(2, 1, master.getLastRow() - 1, 9).getValues()
+      : [];
+    const id = String(data.id || '').trim();
+    const editingIndex = id ? values.findIndex(r => String(r[0]) === id) : -1;
+    if (id && editingIndex < 0) throw new Error('Jenis pembayaran tidak ditemukan.');
+    const duplicate = values.some((r, i) =>
+      i !== editingIndex &&
+      String(r[1] || '').trim().toLowerCase() === name.toLowerCase() &&
+      String(r[3] || '').trim() === year
+    );
+    if (duplicate) throw new Error('Nama pembayaran tersebut sudah ada pada tahun pelajaran yang sama.');
+
+    const now = new Date();
+    if (editingIndex >= 0) {
+      const rowNumber = editingIndex + 2;
+      const created = values[editingIndex][7] || now;
+      master.getRange(rowNumber, 1, 1, 9).setValues([[
+        id, name, scheme, year, tariff, String(data.status || 'Aktif'),
+        String(data.keterangan || '').trim(), created, now
+      ]]);
+      return {ok: true, message: 'Jenis pembayaran berhasil diperbarui.'};
+    }
+
+    const newId = 'PAY-' + Utilities.getUuid().replace(/-/g, '').slice(0, 12).toUpperCase();
+    master.appendRow([
+      newId, name, scheme, year, tariff, 'Aktif',
+      String(data.keterangan || '').trim(), now, now
+    ]);
+    return {ok: true, message: 'Jenis pembayaran berhasil ditambahkan dan tarif umum berlaku untuk semua santri aktif.' , id: newId};
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function setPaymentTypeStatus_(id, status) {
+  id = String(id || '').trim();
+  if (!['Aktif', 'Nonaktif'].includes(status)) throw new Error('Status jenis pembayaran tidak valid.');
+  const {master} = ensurePaymentManagementSheets_();
+  if (master.getLastRow() < 2) throw new Error('Jenis pembayaran tidak ditemukan.');
+  const values = master.getRange(2, 1, master.getLastRow() - 1, 9).getValues();
+  const index = values.findIndex(r => String(r[0]) === id);
+  if (index < 0) throw new Error('Jenis pembayaran tidak ditemukan.');
+  master.getRange(index + 2, 6).setValue(status);
+  master.getRange(index + 2, 9).setValue(new Date());
+  return {ok: true, message: 'Jenis pembayaran diubah menjadi ' + status + '.'};
+}
+
+function saveStudentPaymentRate_(data) {
+  data = data || {};
+  const studentId = String(data.idSantri || '').trim();
+  const paymentId = String(data.idPembayaran || '').trim();
+  const year = String(data.tahunPelajaran || '').trim();
+  const free = data.gratis === true || String(data.gratis).toLowerCase() === 'true';
+  const tariff = free ? 0 : Number(data.tarif);
+  if (!studentId || !paymentId || !/^20\d{2}\/20\d{2}$/.test(year)) {
+    throw new Error('Pilih santri, jenis pembayaran, dan tahun pelajaran.');
+  }
+  if (!Number.isFinite(tariff) || tariff < 0) throw new Error('Tarif khusus harus nol atau lebih.');
+  const student = getAllSantri_().find(s => s.id === studentId && s.status.toLowerCase() === 'aktif');
+  if (!student) throw new Error('Santri aktif tidak ditemukan.');
+  const type = readPaymentMasterRows_().find(t => t.id === paymentId);
+  if (!type) throw new Error('Jenis pembayaran tidak ditemukan.');
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const {rates} = ensurePaymentManagementSheets_();
+    const rows = rates.getLastRow() >= 2
+      ? rates.getRange(2, 1, rates.getLastRow() - 1, 10).getValues()
+      : [];
+    const index = rows.findIndex(r =>
+      String(r[1]) === studentId && String(r[3]) === paymentId && String(r[5]) === year
+    );
+    const now = new Date();
+    const row = [
+      index >= 0 ? String(rows[index][0]) : 'RATE-' + Utilities.getUuid().replace(/-/g, '').slice(0, 12).toUpperCase(),
+      student.id, student.nama, type.id, type.nama, year, tariff,
+      free ? 'GRATIS' : 'KHUSUS', String(data.keterangan || '').trim(), now
+    ];
+    if (index >= 0) rates.getRange(index + 2, 1, 1, 10).setValues([row]);
+    else rates.appendRow(row);
+    return {ok: true, message: free
+      ? 'Santri berhasil ditetapkan GRATIS untuk pembayaran ' + type.nama + '.'
+      : 'Tarif khusus santri berhasil disimpan.'};
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function deleteStudentPaymentRate_(rateId) {
+  rateId = String(rateId || '').trim();
+  if (!rateId) throw new Error('ID tarif khusus tidak valid.');
+  const {rates} = ensurePaymentManagementSheets_();
+  if (rates.getLastRow() < 2) throw new Error('Penyesuaian tarif tidak ditemukan.');
+  const values = rates.getRange(2, 1, rates.getLastRow() - 1, 10).getValues();
+  const index = values.findIndex(r => String(r[0]) === rateId);
+  if (index < 0) throw new Error('Penyesuaian tarif tidak ditemukan.');
+  rates.deleteRow(index + 2);
+  return {ok: true, message: 'Penyesuaian tarif dihapus. Santri kembali mengikuti tarif umum.'};
+}
+
+function getEffectiveStudentPaymentRate_(student, type, year) {
+  const override = readStudentPaymentRates_().find(r =>
+    r.idSantri === student.id && r.idPembayaran === type.id && r.tahunPelajaran === year
+  );
+  if (override) return {tarif: override.tarif, status: override.statusTarif, khusus: true};
+  const fallback = type.nama === 'Pembayaran Syahriyyah' && Number(type.tarifUmum) === 0
+    ? Number(student.tarif) || 0
+    : Number(type.tarifUmum) || 0;
+  return {tarif: fallback, status: 'Umum', khusus: false};
+}
+
+function getStudentPaymentOptions_(studentId) {
+  const id = String(studentId || '').trim();
+  if (!id) throw new Error('ID santri wajib tersedia.');
+  const student = getAllSantri_().find(s =>
+    s.id === id && s.status.toLowerCase() === 'aktif'
+  );
+  if (!student) throw new Error('Santri aktif tidak ditemukan.');
+
+  const currentYear = getDefaultAcademicYear_();
+  const types = readPaymentMasterRows_().filter(t => t.status === 'Aktif' && t.tahunPelajaran === currentYear);
+  const syahriyyahYear = getStudentUnpaidAcademicYear_(id).tahunPelajaran;
+  const yearToRead = type => type.nama === 'Pembayaran Syahriyyah' ? syahriyyahYear : type.tahunPelajaran;
+  const overrides = readStudentPaymentRates_();
+  const ss = getSpreadsheet_();
+  const log = ss.getSheetByName(TRANSACTION_SHEET);
+  const tx = log && log.getLastRow() >= 2
+    ? log.getRange(2, 1, log.getLastRow() - 1, 14).getValues()
+    : [];
+  const monthNames = Object.keys(MONTH_COLUMNS);
+  const options = types.map(type => {
+    const year = yearToRead(type);
+    const override = overrides.find(r =>
+      r.idSantri === student.id && r.idPembayaran === type.id && r.tahunPelajaran === year
+    );
+    const rate = override
+      ? {tarif: override.tarif, status: override.statusTarif, khusus: true}
+      : {
+          tarif: type.nama === 'Pembayaran Syahriyyah' && Number(type.tarifUmum) === 0
+            ? Number(student.tarif) || 0 : Number(type.tarifUmum) || 0,
+          status: 'Umum', khusus: false
+        };
+    const paidByMonth = {};
+    monthNames.forEach(m => paidByMonth[m] = 0);
+    let totalPaid = 0;
+    tx.forEach(r => {
+      if (String(r[2] || '').trim() !== student.id ||
+          String(r[10] || '').trim() !== type.nama ||
+          String(r[12] || currentYear).trim() !== year) return;
+      const amount = Number(r[7]) || 0;
+      totalPaid += amount;
+      const month = String(r[6] || '').trim();
+      if (MONTH_COLUMNS[month]) paidByMonth[month] += amount;
+    });
+
+    if (type.nama === 'Pembayaran Syahriyyah' && year === currentYear) {
+      const source = getSourceSheet_();
+      const legacy = source.getRange(student.row, MONTH_COLUMNS.Juli, 1, 12).getValues()[0];
+      monthNames.forEach((month, index) => {
+        const legacyAmount = Number(String(legacy[index] || 0).replace(/[^0-9.-]/g, '')) || 0;
+        if (legacyAmount > paidByMonth[month]) {
+          totalPaid += legacyAmount - paidByMonth[month];
+          paidByMonth[month] = legacyAmount;
+        }
+      });
+    }
+
+    const monthly = type.skema === 'Bulanan';
+    const unpaidMonths = monthly && rate.tarif > 0
+      ? monthNames.filter(m => paidByMonth[m] < rate.tarif)
+      : [];
+    const paid = totalPaid;
+    const remaining = Math.max(0, rate.tarif - paid);
+    const status = rate.tarif <= 0 ? 'GRATIS'
+      : monthly
+        ? (unpaidMonths.length ? (unpaidMonths.some(m => paidByMonth[m] > 0) ? 'BELUM LUNAS' : 'BELUM BAYAR') : 'LUNAS')
+        : (remaining <= 0 ? 'LUNAS' : paid > 0 ? 'BELUM LUNAS' : 'BELUM BAYAR');
+
+    return {
+      id: type.id, nama: type.nama, skema: type.skema, tahunPelajaran: year,
+      tarif: rate.tarif, sumberTarif: rate.khusus ? rate.status : 'Umum',
+      dibayar: paid, sisa: monthly ? unpaidMonths.length * rate.tarif : remaining,
+      status, gratis: rate.tarif <= 0, dapatDibayar: rate.tarif > 0 && (monthly ? unpaidMonths.length > 0 : remaining > 0),
+      rincianBulan: monthly ? monthNames.map(month => ({
+        bulan: month, nominalDibayar: paidByMonth[month],
+        sisa: Math.max(0, rate.tarif - paidByMonth[month]),
+        status: rate.tarif <= 0 ? 'GRATIS' : paidByMonth[month] >= rate.tarif ? 'LUNAS' : paidByMonth[month] > 0 ? 'BELUM LUNAS' : 'BELUM BAYAR'
+      })) : []
+    };
+  });
+
+  return {student: {id: student.id, nama: student.nama}, options, currentYear};
+}
+
 
 function addSantri_(data) {
   validateSantri_(data, true);
