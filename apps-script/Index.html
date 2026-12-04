@@ -845,7 +845,7 @@
       <div class="field"><label>Unit Pendidikan</label><input id="unit" readonly placeholder="Otomatis terisi"></div>
       <div class="field"><label>Kelas</label><input id="kelas" readonly placeholder="Otomatis terisi"></div>
       <div class="field full"><label for="jenisPembayaran">Jenis Pembayaran *</label><select id="jenisPembayaran" required><option value="">Pilih jenis pembayaran</option><option value="Pembayaran Syahriyyah">Pembayaran Syahriyyah</option><option value="Lainnya">Lainnya</option></select></div>
-      <div class="field" id="tahunPembayaranField"><label for="tahunPelajaran">Tahun Pelajaran *</label><select id="tahunPelajaran" required><option value="">Memuat tahun pelajaran...</option></select><div class="hint">Contoh: 2026/2027.</div></div>
+      <div class="field" id="tahunPembayaranField"><label for="tahunPelajaran">Tahun Pelajaran</label><input id="tahunPelajaran" type="text" readonly required placeholder="Terisi otomatis"><div class="hint">Terisi otomatis mengikuti tahun pelajaran aktif yayasan. Status pembayaran menyesuaikan riwayat santri pada tahun ini.</div></div>
       <div class="field full" id="bulanField">
         <label>Pilih Bulan Syahriyyah * <span class="hint" style="display:inline">(bisa pilih beberapa bulan sekaligus)</span></label>
         <input id="bulan" type="hidden">
@@ -1472,7 +1472,7 @@ $('identitas').addEventListener('input',findSantri);
 $('identitas').addEventListener('change',findSantri);
 $('identitas').addEventListener('focus',showSantriSuggestions);
 $('jenisPembayaran').addEventListener('change',updateJenis);
-$('tahunPelajaran').addEventListener('change',()=>{if($('idSantri').value&&$('jenisPembayaran').value==='Pembayaran Syahriyyah')loadPaymentMonthStatus();});
+
 $('paymentForm').addEventListener('submit',e=>{
   e.preventDefault();
   findSantri();
@@ -1760,10 +1760,9 @@ function loadAppConfig(){
   secureRun().withSuccessHandler(cfg=>{
     appConfig=cfg||{years:[],defaultYear:''};
     const opts=(appConfig.years||[]).map(y=>`<option value="${esc(y)}">${esc(y)}</option>`).join('');
-    $('tahunPelajaran').innerHTML=opts;
+    $('tahunPelajaran').value=appConfig.defaultYear||'';
     $('filterTahun').innerHTML='<option value="">Semua tahun</option>'+opts;
     $('statusTahun').innerHTML=opts;
-    $('tahunPelajaran').value=appConfig.defaultYear||'';
     $('filterTahun').value=appConfig.defaultYear||'';
     $('statusTahun').value=appConfig.defaultYear||'';
     loadReportClassOptions();
