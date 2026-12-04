@@ -862,7 +862,9 @@ function savePayment_(data) {
       paymentType = requestedType || masterTypes.find(t => t.nama === jenis && t.tahunPelajaran === tahunPelajaran);
     }
     if (!paymentType || paymentType.nama !== jenis) throw new Error('Jenis pembayaran tidak ditemukan. Muat ulang daftar jenis pembayaran.');
-    if (paymentType.status !== 'Aktif' && !isSyahriyyah) throw new Error('Jenis pembayaran ini sudah dinonaktifkan.');
+    if (paymentType.status !== 'Aktif' && !(isSyahriyyah && tahunPelajaran !== getDefaultAcademicYear_())) {
+      throw new Error('Jenis pembayaran ini sudah dinonaktifkan.');
+    }
     if (paymentType.tahunPelajaran !== tahunPelajaran) throw new Error('Tahun pelajaran tidak sesuai dengan jenis pembayaran yang dipilih.');
   }
 
