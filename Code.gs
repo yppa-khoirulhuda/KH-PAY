@@ -287,9 +287,17 @@ function getAppConfig_() {
   const years = [];
   for (let y = start - 2; y <= start + 5; y++) years.push(y + '/' + (y + 1));
   // Login dan konfigurasi umum hanya membaca sheet bila sudah ada; tidak membuat sheet.
-  const paymentTypes = readPaymentMasterRowsIfExists_()
-    .filter(t => t.status === 'Aktif' && t.tahunPelajaran === current)
-    .map(t => ({id:t.id,nama:t.nama,skema:t.skema,tahunPelajaran:t.tahunPelajaran,tarifUmum:t.tarifUmum}));
+  // Gabungkan nama kategori lintas tahun agar filter laporan dan riwayat tetap tersedia,
+  // termasuk kategori yang sekarang sudah Nonaktif.
+  const masterRows = readPaymentMasterRowsIfExists_();
+  const names = [...new Set(masterRows.map(t => t.nama))];
+  const paymentTypes = names.map(name => {
+    const rows = masterRows.filter(t => t.nama === name);
+    const preferred = rows.find(t => t.tahunPelajaran === current) || rows[0];
+    return Object.assign({}, preferred, {
+      status: rows.some(t => t.status === 'Aktif') ? 'Aktif' : 'Nonaktif'
+    });
+  }).sort((a, b) => a.nama.localeCompare(b.nama, 'id'));
   return {defaultYear: current, years, units: UNITS, paymentTypes};
 }
 
@@ -484,7 +492,7 @@ function savePaymentType_(data) {
 
     const newId = 'PAY-' + Utilities.getUuid().replace(/-/g, '').slice(0, 12).toUpperCase();
     master.appendRow([
-      newId, name, scheme, year, tariff, 'Aktif',
+      newId, name, scheme, year, tariff, requestedStatus,
       String(data.keterangan || '').trim(), now, now
     ]);
     return {ok: true, message: 'Jenis pembayaran berhasil ditambahkan dan tarif umum berlaku untuk semua santri aktif.' , id: newId};
