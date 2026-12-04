@@ -1042,7 +1042,7 @@
           <div class="field"><label for="rateStudent">Pilih Santri *</label><select id="rateStudent" required></select></div>
           <div class="field"><label for="rateAcademicYear">Tahun Pelajaran</label><input id="rateAcademicYear" readonly></div>
           <div class="field"><label for="rateSpecialAmount">Tarif Khusus (Rp)</label><input id="rateSpecialAmount" type="number" min="0" step="1" value="0"></div>
-          <div class="field full"><label><input id="rateFree" type="checkbox" style="width:auto;margin-right:7px"> GRАTISKAN pembayaran ini untuk santri terpilih</label></div>
+          <div class="field full"><label><input id="rateFree" type="checkbox" style="width:auto;margin-right:7px"> GRATISKAN pembayaran ini untuk santri terpilih</label></div>
           <div class="field full"><label for="rateNote">Alasan / Keterangan</label><input id="rateNote" maxlength="250" placeholder="Contoh: Beasiswa, keringanan, kebijakan yayasan"></div>
         </div>
         <div class="actions">
@@ -1201,7 +1201,7 @@ function renderPaymentManagementTables(){
 function resetPaymentTypeForm(){
   $('paymentTypeForm').reset();$('paymentTypeId').value='';
   $('paymentTypeYear').value=paymentManagementData.defaultYear||'';
-  $('paymentTypeTariff').value='0';$('paymentTypeSaveBtn').textContent='SIMPAN JENIS PEMBAYARAN';
+  $('paymentTypeTariff').value='0';$('paymentTypeSaveBtn').disabled=false;$('paymentTypeSaveBtn').textContent='SIMPAN JENIS PEMBAYARAN';
   $('paymentTypeStatus').textContent='';
 }
 function editPaymentType(id){
@@ -1242,7 +1242,7 @@ $('rateFree')?.addEventListener('change',()=>{
 });
 function resetStudentPaymentRateForm(){
   $('studentPaymentRateForm').reset();$('studentPaymentRateId').value='';
-  $('rateSpecialAmount').disabled=false;$('rateSpecialAmount').value='0';
+  $('studentRateSaveBtn').disabled=false;$('rateSpecialAmount').disabled=false;$('rateSpecialAmount').value='0';
   $('studentPaymentRateStatus').textContent='';updateRateAcademicYear();
   $('studentRateSaveBtn').textContent='SIMPAN TARIF KHUSUS';
 }
@@ -1649,11 +1649,15 @@ function findSantri(){
   $('unit').value=s?s.unit:'';$('kelas').value=s?s.kelas:'';
   showSantriSuggestions();
   if(s&&String(s.id)!==previousId){
-    loadStudentUnpaidAcademicYear();
+    loadStudentPaymentOptions();
   }else if(!s&&previousId){
-    studentYearLookupSeq++;
+    studentPaymentOptionsSeq++;
+    availableStudentPaymentOptions=[];selectedStudentPaymentOption=null;
+    $('jenisPembayaran').innerHTML='<option value="">Pilih santri terlebih dahulu</option>';
+    $('jenisPembayaran').disabled=true;
     $('tahunPelajaran').value='';
     $('tahunPelajaranInfo').textContent='Pilih santri yang sesuai untuk menentukan tahun pelajaran.';
+    $('paymentTypeInfo').textContent='Daftar jenis pembayaran akan muncul setelah santri dipilih.';
     paymentMonthLookupSeq++;
     clearPaymentMonthState('Pilih santri yang sesuai dari daftar untuk melihat bulan yang masih dapat dibayar.');
   }
@@ -1783,13 +1787,21 @@ $('paymentForm').addEventListener('submit',e=>{
   $('saveBtn').disabled=true;
   $('paymentStatus').textContent='Menyimpan pembayaran...';
   secureRun().withSuccessHandler(result=>{
-    $('paymentStatus').textContent=isSyahriyyah
-      ? `${result.message}\n${result.santri} — ${result.bulan}, Tahun Pelajaran ${result.tahunPelajaran}.\nTotal: ${rupiah(result.totalNominal||paymentTotal)}`
-      : `${result.message}\n${result.santri} — ${result.rincianLainnya?.length||rincianLainnya.length} jenis biaya.\nTotal: ${rupiah(result.totalNominal||paymentTotal)}`;
+    $('paymentStatus').textContent=isMonthly
+      ? `${result.message}\n${result.santri} — ${selectedPayment.nama} · ${result.bulan}, Tahun Pelajaran ${result.tahunPelajaran}.\nTotal: ${rupiah(result.totalNominal||paymentTotal)}`
+      : isLainnya
+        ? `${result.message}\n${result.santri} — ${result.rincianLainnya?.length||rincianLainnya.length} jenis biaya.\nTotal: ${rupiah(result.totalNominal||paymentTotal)}`
+        : `${result.message}\n${result.santri} — ${selectedPayment.nama}, Tahun Pelajaran ${result.tahunPelajaran}.\nTotal: ${rupiah(result.totalNominal||paymentTotal)}`;
     renderReceipt(d,result);
     $('paymentForm').reset();
     ['idSantri','namaSantri','unit','kelas'].forEach(id=>$(id).value='');
+    availableStudentPaymentOptions=[];selectedStudentPaymentOption=null;
+    $('jenisPembayaran').innerHTML='<option value="">Pilih santri terlebih dahulu</option>';
+    $('jenisPembayaran').disabled=true;
     $('tanggal').value=new Date().toISOString().slice(0,10);
+    $('tahunPelajaran').value='';
+    $('tahunPelajaranInfo').textContent='Pilih santri untuk menentukan tahun pelajaran.';
+    $('paymentTypeInfo').textContent='Daftar jenis pembayaran akan muncul setelah santri dipilih.';
     clearPaymentMonthState('Pilih santri terlebih dahulu untuk memeriksa status bulan.');
     clearOtherPaymentItems();
     updateJenis();
@@ -1799,7 +1811,7 @@ $('paymentForm').addEventListener('submit',e=>{
   }).withFailureHandler(err=>{
     $('paymentStatus').textContent='Gagal menyimpan: '+(err.message||err);
     $('saveBtn').disabled=false;
-    if(isSyahriyyah&&$('idSantri').value)loadPaymentMonthStatus();
+    if($('idSantri').value)loadStudentPaymentOptions();
   }).savePayment(d);
 });
 
