@@ -1560,7 +1560,7 @@ function getPaymentStatusReport_(filters) {
     let paidAmount = paidForType;
     if (isManualOther) {
       paidAmount = monthFilter ? paidForTypeMonths : paidForType;
-      status = paidForType > 0 ? 'Sudah Bayar' : 'Belum Bayar';
+      status = paidAmount > 0 ? 'Sudah Bayar' : 'Belum Bayar';
     } else if (isManagedType || isSyahriyyah) {
       if (selectedTypeRate <= 0) {
         status = 'GRATIS';
