@@ -241,7 +241,8 @@ function apiCall(token,action,args){
 function doGet() {
   return HtmlService.createHtmlOutputFromFile('Index')
     .setTitle('Sistem Administrasi Santri - Yayasan Pondok Pesantren Al-Qur’an Khoirul Huda')
-    .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1')
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
 
 function getSourceSheet_() {
@@ -265,12 +266,28 @@ function getDefaultAcademicYear_() {
   return start + '/' + (start + 1);
 }
 
+function readPaymentMasterRowsIfExists_() {
+  const sheet = getSpreadsheet_().getSheetByName(PAYMENT_MASTER_SHEET);
+  if (!sheet || sheet.getLastRow() < 2) return [];
+  return sheet.getRange(2, 1, sheet.getLastRow() - 1, 9).getValues()
+    .filter(r => String(r[0] || '').trim() && String(r[1] || '').trim())
+    .map(r => ({
+      id: String(r[0]).trim(), nama: String(r[1]).trim(),
+      skema: String(r[2] || 'Sekali Bayar').trim(),
+      tahunPelajaran: String(r[3] || '').trim(),
+      tarifUmum: Number(r[4]) || 0,
+      status: String(r[5] || 'Aktif').trim(),
+      keterangan: String(r[6] || '').trim()
+    }));
+}
+
 function getAppConfig_() {
   const current = getDefaultAcademicYear_();
   const start = Number(current.split('/')[0]);
   const years = [];
   for (let y = start - 2; y <= start + 5; y++) years.push(y + '/' + (y + 1));
-  const paymentTypes = readPaymentMasterRows_()
+  // Login dan konfigurasi umum hanya membaca sheet bila sudah ada; tidak membuat sheet.
+  const paymentTypes = readPaymentMasterRowsIfExists_()
     .filter(t => t.status === 'Aktif' && t.tahunPelajaran === current)
     .map(t => ({id:t.id,nama:t.nama,skema:t.skema,tahunPelajaran:t.tahunPelajaran,tarifUmum:t.tarifUmum}));
   return {defaultYear: current, years, units: UNITS, paymentTypes};
@@ -1438,8 +1455,8 @@ function getStudentUnpaidAcademicYear_(studentId) {
 /**
  * Rekap status pembayaran per santri berdasarkan tahun pelajaran,
  * unit, kelas, bulan, dan jenis pembayaran.
- * Syahriyyah: lunas jika nominal pada bulan terpilih >= tarif bulanan.
- * Jika semua bulan dipilih, status lunas berarti minimal satu bulan telah lunas.
+ * Skema Bulanan: lunas jika seluruh bulan dalam filter telah lunas;
+ * jika hanya sebagian yang lunas, status menjadi Belum Lunas.
  * Lainnya: sudah bayar jika ada transaksi sesuai filter.
  */
 function getPaymentStatusReport_(filters) {
@@ -1577,9 +1594,10 @@ function getPaymentStatusReport_(filters) {
           isSyahriyyah ? item.byMonth[m] : ((selectedTypeMonths && selectedTypeMonths[m]) || 0)
         ));
         const hasAny = monthPaid.some(v => v > 0);
-        const hasFull = selectedTypeRate > 0 && monthPaid.some(v => v >= selectedTypeRate);
+        const allFull = selectedTypeRate > 0 && monthPaid.length > 0 &&
+          monthPaid.every(v => v >= selectedTypeRate);
         paidAmount = monthPaid.reduce((sum, v) => sum + v, 0);
-        status = hasFull ? 'Lunas' : hasAny ? 'Belum Lunas' : 'Belum Bayar';
+        status = allFull ? 'Lunas' : hasAny ? 'Belum Lunas' : 'Belum Bayar';
       } else {
         const remaining = Math.max(0, selectedTypeRate - paidForType);
         status = selectedTypeRate <= 0 ? 'GRATIS'
