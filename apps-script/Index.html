@@ -1180,7 +1180,7 @@ function loadPaymentManagement(){
     const years=paymentManagementData.years||[];
     $('paymentTypeYear').innerHTML=years.map(y=>'<option value="'+esc(y)+'">'+esc(y)+'</option>').join('');
     $('paymentTypeYear').value=paymentManagementData.defaultYear||'';
-    $('ratePaymentType').innerHTML=(paymentManagementData.types||[]).map(t=>'<option value="'+esc(t.id)+'">'+esc(t.nama)+' — '+esc(t.tahunPelajaran)+'</option>').join('');
+    $('ratePaymentType').innerHTML=(paymentManagementData.types||[]).map(t=>'<option value="'+esc(t.id)+'" '+(t.status==='Aktif'?'':'disabled')+'>'+esc(t.nama)+' — '+esc(t.tahunPelajaran)+(t.status==='Aktif'?'':' · NONAKTIF')+'</option>').join('');
     $('rateStudent').innerHTML='<option value="">Pilih santri</option>'+(paymentManagementData.students||[]).map(s=>'<option value="'+esc(s.id)+'">'+esc(s.nama)+' · '+esc(s.unit)+' · '+esc(s.kelas)+'</option>').join('');
     renderPaymentManagementTables();
     updateRateAcademicYear();
@@ -1221,14 +1221,14 @@ function savePaymentTypeForm(e){
     tarifUmum:$('paymentTypeTariff').value,keterangan:$('paymentTypeNote').value.trim(),status:$('paymentTypeStatus').value};
   $('paymentTypeSaveBtn').disabled=true;$('paymentTypeMessage').textContent='Menyimpan jenis pembayaran...';
   secureRun().withSuccessHandler(r=>{
-    $('paymentTypeMessage').textContent=r.message;resetPaymentTypeForm();loadPaymentManagement();
+    resetPaymentTypeForm();$('paymentTypeMessage').textContent=r.message;loadPaymentManagement();loadAppConfig();
   }).withFailureHandler(err=>{
     $('paymentTypeMessage').textContent='Gagal: '+(err.message||err);$('paymentTypeSaveBtn').disabled=false;
   }).savePaymentType(d);
 }
 function togglePaymentType(id,status){
   if(!confirm('Ubah status jenis pembayaran menjadi '+status+'?'))return;
-  secureRun().withSuccessHandler(r=>{loadPaymentManagement();$('paymentTypeMessage').textContent=r.message;})
+  secureRun().withSuccessHandler(r=>{loadPaymentManagement();loadAppConfig();$('paymentTypeMessage').textContent=r.message;})
     .withFailureHandler(err=>alert(err.message||err)).setPaymentTypeStatus(id,status);
 }
 function updateRateAcademicYear(){
@@ -1266,7 +1266,7 @@ function saveStudentPaymentRateForm(e){
   if(!d.idSantriList.length||!d.idPembayaran){$('studentPaymentRateStatus').textContent='Pilih minimal satu santri dan jenis pembayaran.';return;}
   $('studentRateSaveBtn').disabled=true;$('studentPaymentRateStatus').textContent='Menyimpan penyesuaian tarif...';
   secureRun().withSuccessHandler(r=>{
-    $('studentPaymentRateStatus').textContent=r.message;resetStudentPaymentRateForm();loadPaymentManagement();
+    resetStudentPaymentRateForm();$('studentPaymentRateStatus').textContent=r.message;loadPaymentManagement();
   }).withFailureHandler(err=>{
     $('studentPaymentRateStatus').textContent='Gagal: '+(err.message||err);$('studentRateSaveBtn').disabled=false;
   }).saveStudentPaymentRate(d);
