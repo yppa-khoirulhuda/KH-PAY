@@ -1,57 +1,62 @@
-# KH PAY – Google Apps Script source
+# KH PAY – sumber Google Apps Script
 
-Folder ini menyimpan sumber tampilan untuk project Google Apps Script KH PAY.
+Branch `payment-ui-refresh` berisi versi dasar stabil KH PAY dengan penyegaran tampilan formulir pembayaran, format nominal Indonesia, dan pemisahan fungsi laporan transaksi serta monitoring tagihan.
 
-## File
-- `Index.html`: halaman HTMLService utama. File ini menggunakan `google.script.run` untuk memanggil fungsi backend Apps Script.
-- `logo-khoirulhuda.png`: logo yayasan yang digunakan oleh halaman login dan header.
+## File utama
+- `Code.gs` di root repository: backend, autentikasi, hak akses, database, transaksi, laporan, dan perhitungan monitoring tagihan.
+- `apps-script/Index.html`: antarmuka HTMLService, formulir pembayaran, laporan transaksi, monitoring tagihan, dan halaman lainnya.
+- `apps-script/logo-khoirulhuda.png`: logo yayasan.
 
-## Penting
-`Index.html` tidak dapat dijalankan langsung sebagai halaman statis GitHub Pages karena bergantung pada runtime `google.script.run`. GitHub menyimpan dan mengelola versi sumber; Google Apps Script tetap menjalankan backend serta merender halaman.
+KH PAY berjalan melalui Google Apps Script karena antarmuka menggunakan `google.script.run`. GitHub menyimpan kode sumber; Google Apps Script menjalankan backend dan merender halaman.
 
-## Fitur beberapa jenis pembayaran lainnya
-- Saat memilih jenis `Lainnya`, petugas dapat menambah beberapa baris biaya dalam satu formulir (misalnya uang ujian, seragam, kitab, atau kegiatan).
-- Setiap baris memiliki nama jenis biaya dan nominal sendiri; total nominal dihitung otomatis.
-- Semua item disimpan sebagai baris terpisah di `Riwayat Pembayaran` dan `Rekap Pembayaran Lainnya`, tetapi menggunakan satu nomor kwitansi.
-- Rekap Pembayaran Lainnya menambahkan kolom J untuk Nomor Kwitansi. Header lama di kolom J disiapkan otomatis saat fungsi rekap digunakan.
-- Kwitansi menampilkan daftar item dan nominal masing-masing.
-- Formulir dan backend masih menerima format lama satu keterangan/satu nominal untuk kompatibilitas.
+## Laporan Transaksi
+Menu ini merupakan catatan penerimaan yang benar-benar sudah masuk:
+- Tanggal dan nomor kwitansi.
+- Santri, unit, kelas, dan tahun pelajaran.
+- Jenis pembayaran, detail bulan/keterangan, nominal.
+- Metode pembayaran dan penerima.
+- Filter periode tanggal, tahun pelajaran, unit, kelas, bulan, dan jenis pembayaran.
+- Pencarian nama/ID, cetak, dan unduh PDF.
 
-## Fitur input pembayaran beberapa bulan
-- Pada jenis pembayaran Syahriyyah, petugas dapat memilih lebih dari satu bulan.
-- Setiap bulan menampilkan status, jumlah yang sudah dibayar, dan sisa tagihan.
-- Bulan yang sudah lunas atau berstatus GRATIS otomatis dinonaktifkan.
-- Nominal tiap bulan dapat disesuaikan untuk melanjutkan cicilan; total kwitansi dihitung otomatis.
-- Satu kali pembayaran beberapa bulan menggunakan satu nomor kwitansi dan disimpan sebagai rincian bulanan terpisah.
-- Nama penerima otomatis mengikuti nama akun yang login. Backend mengambil nama dari sesi login, bukan mempercayai isian browser.
-- Backend memeriksa ulang sisa tagihan di dalam Script Lock sebelum menyimpan, termasuk menolak pembayaran ganda dan nominal yang melebihi sisa tagihan.
+Jumlah kwitansi dihitung berdasarkan nomor kwitansi unik. Jika satu kwitansi berisi beberapa bulan atau beberapa rincian, kwitansi dihitung satu kali sementara seluruh baris detail dan nominal tetap ditampilkan.
 
-## Menerapkan pembaruan tampilan
-1. Salin seluruh isi `Code.gs` dari root repository ke file script `Code.gs` pada project Google Apps Script. File ini mencakup autentikasi, hak akses, penyimpanan transaksi, dan validasi pembayaran beberapa bulan.
-2. Salin seluruh isi `apps-script/Index.html` dari folder ini ke file HTML bernama `Index` pada project Google Apps Script.
-3. Pastikan kedua file berasal dari branch dan commit yang sama agar frontend dan backend cocok.
-4. Simpan semua perubahan.
-5. Buka **Deploy → Manage deployments → Edit** pada deployment web app yang sedang digunakan.
-6. Pilih **New version**, lalu **Deploy**.
-7. Pastikan URL deployment tetap sama agar pembungkus PWA di GitHub Pages tetap mengarah ke aplikasi yang benar.
+## Monitoring Tagihan Santri
+Menu ini berbeda dari Laporan Transaksi. Fungsinya memantau kewajiban Syahriyyah per santri:
+- Total tagihan yang sudah jatuh tempo.
+- Jumlah yang sudah terbayar.
+- Pembayaran di muka untuk bulan yang belum jatuh tempo.
+- Sisa tagihan.
+- Status Lunas, Belum Lunas, Belum Bayar, Belum Jatuh Tempo, Dibayar di Muka, atau GRATIS.
+- Rincian status untuk bulan Juli sampai Juni.
 
-## Batas perubahan
-Pembaruan pada folder ini hanya menyentuh tampilan HTML/CSS dan aset logo. Jangan mengganti `Code.gs` atau mengubah database untuk menerapkan pembaruan visual ini. Uji login, pemuatan data, input pembayaran, QR scanner, dan cetak laporan setelah deployment.- Pada jenis pembayaran Syahriyyah, petugas dapat memilih lebih dari satu bulan.
-- Setiap bulan menampilkan status, jumlah yang sudah dibayar, dan sisa tagihan.
-- Bulan yang sudah lunas atau berstatus GRATIS otomatis dinonaktifkan.
-- Nominal tiap bulan dapat disesuaikan untuk melanjutkan cicilan; total kwitansi dihitung otomatis.
-- Satu kali pembayaran beberapa bulan menggunakan satu nomor kwitansi dan disimpan sebagai rincian bulanan terpisah.
-- Nama penerima otomatis mengikuti nama akun yang login. Backend mengambil nama dari sesi login, bukan mempercayai isian browser.
-- Backend memeriksa ulang sisa tagihan di dalam Script Lock sebelum menyimpan, termasuk menolak pembayaran ganda dan nominal yang melebihi sisa tagihan.
+Aturan perhitungan:
+- Untuk tahun pelajaran yang sedang berjalan, hanya bulan sampai bulan kalender saat ini yang dihitung jatuh tempo. Contoh: pada Desember, Juli–Desember dihitung jatuh tempo; Januari–Juni belum jatuh tempo.
+- Untuk tahun pelajaran lampau, seluruh 12 bulan dihitung jatuh tempo.
+- Status Lunas hanya diberikan jika semua bulan yang sudah jatuh tempo pada filter telah dibayar penuh.
+- Bulan mendatang yang dibayar lebih awal ditampilkan sebagai Dibayar di Muka dan tidak dicampur dengan sisa tagihan bulan yang sudah jatuh tempo.
+- Untuk jenis Lainnya atau Semua Jenis, aplikasi hanya menampilkan penerimaan yang tercatat. Total tagihan dan sisa tidak ditampilkan karena kategori biaya bebas saat ini belum memiliki tarif baku per santri.
 
-## Menerapkan pembaruan tampilan
-1. Salin seluruh isi `Code.gs` dari root repository ke file script `Code.gs` pada project Google Apps Script. File ini mencakup autentikasi, hak akses, penyimpanan transaksi, dan validasi pembayaran beberapa bulan.
-2. Salin seluruh isi `apps-script/Index.html` dari folder ini ke file HTML bernama `Index` pada project Google Apps Script.
-3. Pastikan kedua file berasal dari branch dan commit yang sama agar frontend dan backend cocok.
-4. Simpan semua perubahan.
-5. Buka **Deploy → Manage deployments → Edit** pada deployment web app yang sedang digunakan.
-6. Pilih **New version**, lalu **Deploy**.
-7. Pastikan URL deployment tetap sama agar pembungkus PWA di GitHub Pages tetap mengarah ke aplikasi yang benar.
+## Pembayaran
+- Syahriyyah mendukung pembayaran beberapa bulan dalam satu kwitansi.
+- Setiap bulan menampilkan status, nominal yang telah dibayar, dan sisa per bulan.
+- Bulan yang sudah lunas atau GRATIS tidak dapat dipilih kembali.
+- Nominal per bulan dapat disesuaikan untuk pembayaran parsial; total kwitansi dihitung otomatis.
+- Pembayaran beberapa bulan menggunakan satu nomor kwitansi dengan baris rincian terpisah.
+- Pembayaran Lainnya mendukung beberapa item biaya dalam satu kwitansi.
+- Nominal ditampilkan dengan pemisah ribuan Indonesia, misalnya `100.000`, tetapi dikirim ke backend sebagai angka.
+- Nama penerima mengikuti sesi login yang tervalidasi.
+- Backend memeriksa sisa tagihan di dalam Script Lock sebelum menyimpan.
 
-## Batas perubahan
-Pembaruan pada folder ini hanya menyentuh tampilan HTML/CSS dan aset logo. Jangan mengganti `Code.gs` atau mengubah database untuk menerapkan pembaruan visual ini. Uji login, pemuatan data, input pembayaran, QR scanner, dan cetak laporan setelah deployment.
+## Cara menerapkan ke Google Apps Script
+Gunakan kedua file dari branch dan commit yang sama:
+1. Salin isi root `Code.gs` ke file script `Code.gs`.
+2. Salin isi `apps-script/Index.html` ke file HTML bernama `Index`.
+3. Simpan kedua file.
+4. Pilih **Deploy → Manage deployments → Edit** pada deployment web app yang sedang digunakan.
+5. Pilih **New version**, lalu **Deploy**.
+6. Pertahankan URL deployment agar pembungkus PWA tetap mengarah ke aplikasi yang benar.
+
+## Pemeriksaan sebelum deployment
+Lakukan uji login, pencarian santri, input Syahriyyah, pembayaran parsial, pembayaran beberapa bulan, pembayaran Lainnya, kwitansi, filter Laporan Transaksi, dan Monitoring Tagihan. Periksa khusus tahun berjalan, tahun pelajaran lampau, bulan belum jatuh tempo, serta pembayaran di muka.
+
+Jangan mencampur `Code.gs` dan `Index.html` dari branch/commit yang berbeda. Pemeriksaan sintaks tidak menggantikan uji transaksi pada spreadsheet produksi.
