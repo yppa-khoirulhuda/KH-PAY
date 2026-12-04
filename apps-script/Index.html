@@ -278,6 +278,276 @@
       .panel{border:0;box-shadow:none;padding:0}
     }
 
+
+    /* Dashboard refinement v2 — visual-only; no data or transaction logic changed */
+    .app{
+      max-width:1480px;
+      padding:22px;
+      margin:18px auto;
+    }
+    .top{
+      min-height:142px;
+      padding:26px 30px;
+      border-radius:22px;
+      gap:22px;
+    }
+    .logo{
+      width:96px;height:96px;flex-basis:96px;
+      border-radius:18px;
+    }
+    .brand{font-size:12px;letter-spacing:1.15px}
+    .top h1{font-size:clamp(23px,2.1vw,31px);margin:6px 0 8px}
+    .top p{font-size:14px}
+    .top .location{font-size:12px}
+    .nav{
+      gap:9px;
+      padding:10px;
+      margin:16px 0 19px;
+      border-radius:15px;
+    }
+    .nav button{
+      padding:12px 15px;
+      font-size:13px;
+      border-radius:11px;
+    }
+    #pageDashboard{
+      padding:28px;
+      border-radius:20px;
+      box-shadow:0 12px 34px rgba(18,55,37,.065);
+    }
+    #pageDashboard>h2{
+      font-size:26px;
+      line-height:1.25;
+      margin-bottom:7px;
+      letter-spacing:-.035em;
+    }
+    #pageDashboard>.desc{
+      max-width:760px;
+      font-size:13px;
+      margin-bottom:23px;
+    }
+    #pageDashboard .dash-section-title{
+      font-size:15px;
+      margin:22px 0 12px;
+      letter-spacing:.01em;
+    }
+    #pageDashboard .dash-quick{
+      gap:13px;
+      margin:14px 0 26px;
+    }
+    #pageDashboard .dash-quick button{
+      min-height:104px;
+      padding:17px 10px;
+      gap:11px;
+      border-radius:16px;
+      font-size:13px;
+      font-weight:750;
+    }
+    #pageDashboard .dash-icon{
+      font-size:27px;
+      line-height:1;
+      color:#c69e35;
+    }
+    #pageDashboard .dash-kpis{
+      gap:13px;
+      margin:14px 0 20px;
+    }
+    #pageDashboard .dash-kpi{
+      position:relative;
+      overflow:hidden;
+      min-height:118px;
+      padding:19px 18px;
+      border-radius:16px;
+      background:linear-gradient(155deg,#fff 0%,#f8fbf8 100%);
+      border-color:#dfe9e1;
+      box-shadow:0 4px 14px rgba(17,59,42,.035);
+    }
+    #pageDashboard .dash-kpi .k-label{
+      font-size:12px;
+      line-height:1.4;
+      font-weight:750;
+      color:#617269;
+    }
+    #pageDashboard .dash-kpi .k-value{
+      position:relative;
+      z-index:1;
+      font-size:clamp(19px,1.8vw,25px);
+      line-height:1.25;
+      letter-spacing:-.035em;
+      font-weight:850;
+      margin-top:12px;
+      color:#123f2d;
+      overflow-wrap:anywhere;
+    }
+    #pageDashboard .dash-kpi .k-note{
+      position:relative;
+      z-index:1;
+      font-size:11px;
+      line-height:1.45;
+      margin-top:7px;
+      color:#829087;
+    }
+    #pageDashboard .dash-kpi:nth-child(1){
+      background:linear-gradient(135deg,#103b2b 0%,#176b42 78%,#218653 100%);
+      border-color:#176b42;
+      box-shadow:0 9px 22px rgba(23,107,66,.16);
+    }
+    #pageDashboard .dash-kpi:nth-child(1):after{
+      content:"";
+      position:absolute;
+      width:148px;height:148px;
+      right:-43px;top:-74px;
+      border:1px solid rgba(255,255,255,.13);
+      border-radius:50%;
+      box-shadow:0 0 0 17px rgba(255,255,255,.035),0 0 0 36px rgba(255,255,255,.025);
+      pointer-events:none;
+    }
+    #pageDashboard .dash-kpi:nth-child(1) .k-label{color:#e5f0e8}
+    #pageDashboard .dash-kpi:nth-child(1) .k-value{color:#fff;font-size:clamp(21px,2vw,28px)}
+    #pageDashboard .dash-kpi:nth-child(1) .k-note{color:#d2e4d8}
+    #pageDashboard .dash-lower{
+      grid-template-columns:minmax(0,1.45fr) minmax(320px,1fr);
+      gap:16px;
+      margin-top:17px;
+    }
+    #pageDashboard .dash-box{
+      min-height:260px;
+      padding:21px;
+      border-radius:17px;
+      border-color:#dfe9e1;
+      box-shadow:0 4px 14px rgba(17,59,42,.03);
+    }
+    #pageDashboard .dash-box .dash-section-title{
+      margin:0 0 8px;
+      font-size:15px;
+    }
+    #pageDashboard .dash-box .hint{
+      font-size:12px;
+      line-height:1.5;
+      margin:0 0 9px;
+    }
+    #pageDashboard .dash-bars{
+      height:205px;
+      gap:11px;
+      padding:15px 5px 0;
+      border-bottom:1px solid #dce7df;
+      background:repeating-linear-gradient(to top,transparent 0,transparent 48px,rgba(220,231,223,.48) 49px,transparent 50px);
+    }
+    #pageDashboard .dash-bar-col{gap:8px}
+    #pageDashboard .dash-bar{
+      width:min(68%,42px);
+      max-width:42px;
+      border-radius:8px 8px 3px 3px;
+      background:linear-gradient(180deg,#e5ca78 0%,#b9983c 28%,#218653 100%);
+      box-shadow:0 3px 8px rgba(23,107,66,.10);
+      transition:filter .18s,transform .18s;
+    }
+    #pageDashboard .dash-bar-col:hover .dash-bar{
+      filter:saturate(1.2) brightness(1.04);
+      transform:scaleX(1.08);
+    }
+    #pageDashboard .dash-bar-label{
+      font-size:11px;
+      font-weight:700;
+      color:#65766c;
+    }
+    #pageDashboard #dashUnitSummary{margin-top:5px}
+    #pageDashboard .dash-unit-row{
+      gap:14px;
+      padding:13px 2px;
+      font-size:12px;
+      line-height:1.45;
+      border-bottom-color:#edf2ee;
+    }
+    #pageDashboard .dash-unit-row span{
+      color:#51645a;
+      font-weight:600;
+    }
+    #pageDashboard .dash-unit-row b{
+      flex:none;
+      font-size:12px;
+      color:#153f2d;
+      white-space:nowrap;
+    }
+    #pageDashboard #dashUpdated{
+      display:inline-flex;
+      align-items:center;
+      margin:18px 0 0;
+      padding:8px 12px;
+      border:1px solid #e2ebe4;
+      border-radius:999px;
+      background:#f7faf7;
+      color:#708076;
+      font-size:11px;
+    }
+    @media(max-width:1100px){
+      .app{padding:16px}
+      #pageDashboard{padding:22px}
+      #pageDashboard .dash-lower{grid-template-columns:1fr}
+      #pageDashboard .dash-box{min-height:240px}
+    }
+    @media(max-width:700px){
+      .app{padding:9px;margin:0 auto}
+      .top{min-height:0;padding:15px;gap:13px;border-radius:16px}
+      .logo{width:66px;height:66px;flex-basis:66px}
+      .brand{font-size:9px;letter-spacing:.75px}
+      .top h1{font-size:18px}
+      .top p{font-size:11px}
+      .top .location{font-size:9px}
+      .nav{
+        position:sticky;top:0;
+        flex-wrap:nowrap;overflow-x:auto;
+        scrollbar-width:thin;
+        padding:7px;gap:6px;
+        margin:10px 0 13px;
+      }
+      .nav button{flex:0 0 auto;padding:10px 12px;font-size:11px}
+      #pageDashboard{padding:17px;border-radius:15px}
+      #pageDashboard>h2{font-size:21px}
+      #pageDashboard>.desc{font-size:12px;margin-bottom:18px}
+      #pageDashboard .dash-section-title{font-size:13px;margin:18px 0 10px}
+      #pageDashboard .dash-quick{
+        grid-template-columns:repeat(3,minmax(0,1fr));
+        gap:8px;margin:11px 0 21px;
+      }
+      #pageDashboard .dash-quick button{
+        min-height:88px;padding:12px 6px;gap:8px;
+        border-radius:13px;font-size:11px;
+      }
+      #pageDashboard .dash-icon{font-size:23px}
+      #pageDashboard .dash-kpis{
+        grid-template-columns:repeat(2,minmax(0,1fr));
+        gap:9px;margin:11px 0 16px;
+      }
+      #pageDashboard .dash-kpi{
+        min-height:106px;padding:14px 12px;border-radius:13px;
+      }
+      #pageDashboard .dash-kpi .k-label{font-size:10px}
+      #pageDashboard .dash-kpi .k-value{font-size:17px;margin-top:9px}
+      #pageDashboard .dash-kpi .k-note{font-size:9px;margin-top:5px}
+      #pageDashboard .dash-kpi:nth-child(1){grid-column:1/-1;min-height:112px;padding:17px}
+      #pageDashboard .dash-kpi:nth-child(1) .k-label{font-size:11px}
+      #pageDashboard .dash-kpi:nth-child(1) .k-value{font-size:23px}
+      #pageDashboard .dash-lower{grid-template-columns:1fr;gap:11px;margin-top:14px}
+      #pageDashboard .dash-box{min-height:0;padding:15px;border-radius:14px}
+      #pageDashboard .dash-box .dash-section-title{font-size:13px}
+      #pageDashboard .dash-box .hint{font-size:10px}
+      #pageDashboard .dash-bars{height:185px;gap:6px;padding:12px 1px 0}
+      #pageDashboard .dash-bar{width:72%;max-width:30px}
+      #pageDashboard .dash-bar-label{font-size:9px}
+      #pageDashboard .dash-unit-row{padding:11px 1px;font-size:10px}
+      #pageDashboard .dash-unit-row b{font-size:10px}
+      #pageDashboard #dashUpdated{font-size:9px;padding:7px 9px;line-height:1.4}
+    }
+    @media(max-width:390px){
+      #pageDashboard{padding:13px}
+      #pageDashboard .dash-quick{gap:6px}
+      #pageDashboard .dash-quick button{font-size:10px;min-height:82px}
+      #pageDashboard .dash-kpi .k-value{font-size:15px}
+      #pageDashboard .dash-kpi:nth-child(1) .k-value{font-size:21px}
+      #pageDashboard .dash-unit-row{gap:8px}
+    }
+
   </style>
 </head>
 <body>
