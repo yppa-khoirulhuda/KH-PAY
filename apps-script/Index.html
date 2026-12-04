@@ -851,7 +851,7 @@
       <div class="field"><label>Nama Santri</label><input id="namaSantri" readonly placeholder="Otomatis terisi"></div>
       <div class="field"><label>Unit Pendidikan</label><input id="unit" readonly placeholder="Otomatis terisi"></div>
       <div class="field"><label>Kelas</label><input id="kelas" readonly placeholder="Otomatis terisi"></div>
-      <div class="field full"><label for="jenisPembayaran">Jenis Pembayaran *</label><select id="jenisPembayaran" required><option value="">Pilih jenis pembayaran</option><option value="Pembayaran Syahriyyah">Pembayaran Syahriyyah</option><option value="Lainnya">Lainnya</option></select></div>
+      <div class="field full"><label for="jenisPembayaran">Jenis Pembayaran *</label><select id="jenisPembayaran" required><option value="">Pilih santri terlebih dahulu</option></select><div id="paymentTypeInfo" class="hint">Daftar jenis pembayaran akan muncul setelah santri dipilih.</div></div>
       <div class="field" id="tahunPembayaranField"><label for="tahunPelajaran">Tahun Pelajaran *</label><input id="tahunPelajaran" type="text" readonly required placeholder="Otomatis setelah santri dipilih"><div id="tahunPelajaranInfo" class="hint">Pilih santri untuk mencari tahun pelajaran yang masih memiliki tunggakan.</div></div>
       <div class="field full" id="bulanField">
         <label>Pilih Bulan Syahriyyah * <span class="hint" style="display:inline">(bisa pilih beberapa bulan sekaligus)</span></label>
@@ -1089,6 +1089,8 @@ let selectedPaymentMonths=new Set();
 let paymentMonthStatusReady=false;
 let paymentMonthLookupSeq=0;
 let paymentAllocationAmounts={};
+let availableStudentPaymentOptions=[];
+let selectedStudentPaymentOption=null;
 function secureRun(){
  let success=null,failure=null;
  const runner={
@@ -1372,7 +1374,7 @@ function showSantriSuggestions(){
       $('unit').value=s.unit;$('kelas').value=s.kelas;
       box.classList.add('hidden');
       $('identitas').setAttribute('aria-expanded','false');
-      loadStudentUnpaidAcademicYear();
+      loadStudentPaymentOptions();
     });
   });
   box.classList.remove('hidden');
@@ -1457,35 +1459,121 @@ function togglePaymentMonth(checkbox){
   renderPaymentMonthPicker();
   renderMonthAllocations();
 }
-let studentYearLookupSeq=0;
-function loadStudentUnpaidAcademicYear(){
+let studentPaymentOptionsSeq=0;
+function loadStudentPaymentOptions(){
   const id=String($('idSantri').value||'').trim();
-  const request=++studentYearLookupSeq;
+  const request=++studentPaymentOptionsSeq;
+  availableStudentPaymentOptions=[];
+  selectedStudentPaymentOption=null;
+  $('jenisPembayaran').innerHTML='<option value="">Memuat jenis pembayaran...</option>';
+  $('jenisPembayaran').disabled=true;
+  $('tahunPelajaran').value='';
+  $('tahunPelajaranInfo').textContent='Menentukan tahun pelajaran dan tagihan santri...';
+  $('paymentTypeInfo').textContent='Memeriksa jenis pembayaran yang aktif...';
   if(!id){
-    $('tahunPelajaran').value='';
-    $('tahunPelajaranInfo').textContent='Pilih santri untuk mencari tahun pelajaran yang masih memiliki tunggakan.';
+    $('jenisPembayaran').innerHTML='<option value="">Pilih santri terlebih dahulu</option>';
+    $('jenisPembayaran').disabled=true;
+    $('tahunPelajaranInfo').textContent='Pilih santri untuk menentukan tahun pelajaran.';
+    $('paymentTypeInfo').textContent='Daftar jenis pembayaran akan muncul setelah santri dipilih.';
     return;
   }
-  $('tahunPelajaran').value='';
-  $('tahunPelajaranInfo').textContent='Memeriksa riwayat pembayaran dan mencari tahun yang belum lunas...';
   secureRun().withSuccessHandler(result=>{
-    if(request!==studentYearLookupSeq || id!==String($('idSantri').value||'').trim())return;
-    const year=String(result&&result.tahunPelajaran||'').trim();
-    if(!year){
-      $('tahunPelajaranInfo').textContent='Tahun pelajaran belum dapat ditentukan. Muat ulang halaman atau hubungi admin.';
-      return;
-    }
-    $('tahunPelajaran').value=year;
-    $('tahunPelajaranInfo').textContent=result.keterangan||('Tahun pelajaran dipilih otomatis: '+year+'.');
-    if(result.tahunBelumLunas&&result.tahunBelumLunas.length>1){
-      $('tahunPelajaranInfo').textContent+=' Tahun yang terdeteksi belum lunas: '+result.tahunBelumLunas.join(', ')+'.';
-    }
-    if($('jenisPembayaran').value==='Pembayaran Syahriyyah')loadPaymentMonthStatus();
+    if(request!==studentPaymentOptionsSeq||id!==String($('idSantri').value||'').trim())return;
+    availableStudentPaymentOptions=(result&&result.options)||[];
+    const options=availableStudentPaymentOptions.map(t=>{
+      const label=t.nama+' — '+t.tahunPelajaran+' · '+t.status;
+      return '<option value="'+esc(t.id)+'" '+(!t.dapatDibayar?'disabled':'')+'>'+esc(label)+'</option>';
+    }).join('');
+    $('jenisPembayaran').innerHTML='<option value="">Pilih jenis pembayaran</option>'+options+'<option value="__LAINNYA__">Lainnya (pembayaran bebas)</option>';
+    $('jenisPembayaran').disabled=false;
+    const first=availableStudentPaymentOptions.find(t=>t.dapatDibayar);
+    $('jenisPembayaran').value=first?first.id:'__LAINNYA__';
+    handlePaymentTypeChange();
   }).withFailureHandler(err=>{
-    if(request!==studentYearLookupSeq)return;
+    if(request!==studentPaymentOptionsSeq)return;
+    $('jenisPembayaran').innerHTML='<option value="">Gagal memuat jenis pembayaran</option>';
+    $('jenisPembayaran').disabled=true;
     $('tahunPelajaran').value='';
-    $('tahunPelajaranInfo').textContent='Gagal menentukan tahun pelajaran: '+(err&&err.message?err.message:err)+'. Coba pilih ulang santri.';
-  }).getStudentUnpaidAcademicYear(id);
+    $('tahunPelajaranInfo').textContent='Gagal memuat tahun dan tagihan: '+(err&&err.message?err.message:err);
+    $('paymentTypeInfo').textContent='Periksa koneksi atau hubungi admin.';
+  }).getStudentPaymentOptions(id);
+}
+function handlePaymentTypeChange(){
+  const value=$('jenisPembayaran').value;
+  const isManual=value==='__LAINNYA__';
+  const selected=availableStudentPaymentOptions.find(t=>t.id===value)||null;
+  selectedStudentPaymentOption=selected;
+  const monthly=!!selected&&selected.skema==='Bulanan';
+  const other=isManual;
+  $('bulanField').classList.toggle('hidden',!monthly);
+  $('keteranganField').classList.toggle('hidden',!other);
+  selectedPaymentMonths.clear();
+  paymentAllocationAmounts={};
+  $('bulan').value='';
+  $('monthAllocationList').innerHTML='';
+  $('nominal').value='';
+  $('monthStatusInfo').textContent='Pilih bulan yang belum lunas.';
+  $('bulanPicker').innerHTML='<div class="hint">Pilih jenis pembayaran bulanan.</div>';
+  paymentMonthBalances={};
+  paymentMonthStatusReady=false;
+  $('keterangan').required=false;
+
+  if(!selected&&!other){
+    $('tahunPelajaran').value='';
+    $('tahunPelajaranInfo').textContent='Pilih jenis pembayaran setelah memilih santri.';
+    $('paymentTypeInfo').textContent='Belum ada jenis pembayaran yang dipilih.';
+    $('nominal').readOnly=true;
+    $('nominal').required=false;
+    if($('otherPaymentItems'))clearOtherPaymentItems();
+    return;
+  }
+  if(other){
+    $('tahunPelajaran').value=appConfig.defaultYear||'';
+    $('tahunPelajaranInfo').textContent='Pembayaran bebas dicatat pada tahun pelajaran aktif yayasan.';
+    $('paymentTypeInfo').textContent='Masukkan rincian dan nominal setiap pembayaran bebas.';
+    $('nominal').readOnly=true;
+    $('nominal').required=true;
+    $('nominal').placeholder='Total akan dihitung dari rincian pembayaran';
+    if(!$('otherPaymentItems').querySelector('.other-item-row'))addOtherPaymentItem();
+    syncOtherPaymentTotal();
+    return;
+  }
+
+  $('tahunPelajaran').value=selected.tahunPelajaran||'';
+  $('tahunPelajaranInfo').textContent='Tahun pelajaran otomatis mengikuti tagihan yang dipilih.';
+  $('paymentTypeInfo').textContent='Tarif '+rupiah(selected.tarif)+' per '+(monthly?'bulan':'santri')+
+    ' · Sumber tarif: '+selected.sumberTarif+' · Sudah dibayar: '+rupiah(selected.dibayar)+
+    (monthly?' · Sisa tagihan bulanan tersedia: '+rupiah(selected.sisa):' · Sisa tagihan: '+rupiah(selected.sisa));
+  $('nominal').required=true;
+  if(monthly){
+    $('nominal').readOnly=true;
+    $('nominal').placeholder='Total dihitung dari bulan yang dipilih';
+    (selected.rincianBulan||[]).forEach(row=>{
+      const paid=Number(row.nominalDibayar)||0;
+      const tariff=Number(selected.tarif)||0;
+      paymentMonthBalances[row.bulan]={
+        paid,tariff,remaining:Math.max(0,tariff-paid),
+        disabled:tariff<=0||paid>=tariff,
+        status:tariff<=0?'GRATIS':paid>=tariff?'SUDAH LUNAS':paid>0?'BELUM LUNAS':'BELUM BAYAR'
+      };
+    });
+    PAYMENT_MONTHS.forEach(month=>{
+      if(!paymentMonthBalances[month])paymentMonthBalances[month]={paid:0,tariff:Number(selected.tarif)||0,remaining:Number(selected.tarif)||0,disabled:!(Number(selected.tarif)>0),status:Number(selected.tarif)>0?'BELUM BAYAR':'GRATIS'};
+    });
+    paymentMonthStatusReady=true;
+    $('monthStatusInfo').textContent=selected.gratis
+      ? 'Santri mendapat fasilitas GRATIS untuk jenis pembayaran ini.'
+      : 'Pilih bulan berstatus BELUM BAYAR atau BELUM LUNAS. Bulan yang sudah lunas dinonaktifkan.';
+    renderPaymentMonthPicker();
+  }else{
+    $('nominal').readOnly=false;
+    $('nominal').placeholder='Masukkan nominal pembayaran (maksimal sisa tagihan)';
+    $('nominal').value=selected.dapatDibayar?String(selected.sisa||''):'';
+    clearOtherPaymentItems();
+    if(!selected.dapatDibayar){
+      $('paymentTypeInfo').textContent+=' · Tagihan ini sudah lunas atau gratis.';
+    }
+  }
 }
 function loadPaymentMonthStatus(){
   const id=String($('idSantri').value||'').trim();
@@ -1636,38 +1724,14 @@ function clearOtherPaymentItems(){
   if($('otherPaymentSummary'))$('otherPaymentSummary').textContent='Belum ada rincian pembayaran.';
   if($('keterangan'))$('keterangan').value='';
 }
-function updateJenis(){
-  const type=$('jenisPembayaran').value;
-  const sy=type==='Pembayaran Syahriyyah';
-  const other=type==='Lainnya';
-  $('bulanField').classList.toggle('hidden',!sy);
-  $('keteranganField').classList.toggle('hidden',!other);
-  $('keterangan').required=false;
-  $('nominal').readOnly=true;
-  $('nominal').placeholder=sy?'Total akan dihitung dari rincian tiap bulan':other?'Total semua jenis biaya dihitung otomatis':'Terisi otomatis';
-  $('nominal').required=sy||other;
-  if(!sy){
-    selectedPaymentMonths.clear();
-    paymentAllocationAmounts={};
-    $('bulan').value='';
-    $('monthAllocationList').innerHTML='';
-    if(!other)clearOtherPaymentItems();
-    if(other){
-      if(!$('otherPaymentItems').querySelector('.other-item-row'))addOtherPaymentItem();
-      syncOtherPaymentTotal();
-    }
-  }else{
-    clearOtherPaymentItems();
-    if($('idSantri').value)loadPaymentMonthStatus();
-  }
-}
+function updateJenis(){handlePaymentTypeChange();}
 function updatePaymentReceiver(){
   applyCurrentReceiver();
 }
 $('identitas').addEventListener('input',findSantri);
 $('identitas').addEventListener('change',findSantri);
 $('identitas').addEventListener('focus',showSantriSuggestions);
-$('jenisPembayaran').addEventListener('change',updateJenis);
+$('jenisPembayaran').addEventListener('change',handlePaymentTypeChange);
 
 $('paymentForm').addEventListener('submit',e=>{
   e.preventDefault();
@@ -1675,29 +1739,36 @@ $('paymentForm').addEventListener('submit',e=>{
   if(!$('idSantri').value){$('paymentStatus').textContent='Pilih ID atau nama santri yang cocok dari saran.';return;}
   if(!accountReceiverName()){$('paymentStatus').textContent='Nama akun penerima tidak ditemukan. Silakan login ulang.';return;}
 
-  const isSyahriyyah=$('jenisPembayaran').value==='Pembayaran Syahriyyah';
-  const isLainnya=$('jenisPembayaran').value==='Lainnya';
+  const selectedPayment=availableStudentPaymentOptions.find(t=>t.id===$('jenisPembayaran').value)||null;
+  const isLainnya=$('jenisPembayaran').value==='__LAINNYA__';
+  const isMonthly=!!selectedPayment&&selectedPayment.skema==='Bulanan';
+  if(!selectedPayment&&!isLainnya){$('paymentStatus').textContent='Pilih jenis pembayaran yang tersedia.';return;}
   let allocations=[];
   let rincianLainnya=[];
   let paymentTotal=Number($('nominal').value)||0;
-  if(isSyahriyyah){
-    if(!paymentMonthStatusReady){$('paymentStatus').textContent='Status pembayaran bulan belum siap. Tunggu pemuatan atau pilih ulang santri.';return;}
+  if(isMonthly){
+    if(!paymentMonthStatusReady){$('paymentStatus').textContent='Status pembayaran bulan belum siap. Pilih ulang jenis pembayaran.';return;}
     try{allocations=collectMonthAllocations();}
     catch(error){$('paymentStatus').textContent=error.message;return;}
-    if(!allocations.length){$('paymentStatus').textContent='Pilih minimal satu bulan Syahriyyah yang belum lunas.';return;}
+    if(!allocations.length){$('paymentStatus').textContent='Pilih minimal satu bulan yang belum lunas.';return;}
     paymentTotal=allocations.reduce((sum,item)=>sum+item.nominal,0);
   }else if(isLainnya){
     try{rincianLainnya=collectOtherPaymentItems();}
     catch(error){$('paymentStatus').textContent=error.message;return;}
     paymentTotal=rincianLainnya.reduce((sum,item)=>sum+item.nominal,0);
+  }else{
+    if(!Number.isFinite(paymentTotal)||paymentTotal<=0){$('paymentStatus').textContent='Isi nominal pembayaran yang valid.';return;}
+    if(!selectedPayment.dapatDibayar){$('paymentStatus').textContent='Tagihan ini sudah lunas atau GRATIS.';return;}
+    if(paymentTotal>Number(selectedPayment.sisa||0)){$('paymentStatus').textContent='Nominal melebihi sisa tagihan '+rupiah(selectedPayment.sisa)+'.';return;}
   }
 
   const d={
     tanggal:$('tanggal').value,
     identitas:$('identitas').value,
-    jenisPembayaran:$('jenisPembayaran').value,
+    jenisPembayaran:isLainnya?'Lainnya':selectedPayment.nama,
+    paymentTypeId:selectedPayment?selectedPayment.id:'',
     tahunPelajaran:$('tahunPelajaran').value,
-    bulan:isSyahriyyah?allocations.map(item=>item.bulan).join(', '):'',
+    bulan:isMonthly?allocations.map(item=>item.bulan).join(', '):'',
     rincianBulan:allocations,
     rincianLainnya,
     keterangan:isLainnya?rincianLainnya.map(item=>item.jenis).join('; '):$('keterangan').value,
