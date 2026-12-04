@@ -1,0 +1,1405 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top"><meta charset="utf-8">
+  <style>
+    :root{--green:#176b42;--gold:#d6ad45;--ink:#183326;--muted:#66756d;--line:#dce7df}
+    *{box-sizing:border-box}body{margin:0;background:#f3f7f3;font-family:Arial,sans-serif;color:var(--ink)}
+    .app{max-width:1120px;margin:22px auto;padding:14px}
+    .top{background:var(--green);color:#fff;border-radius:16px;padding:20px 24px;display:flex;align-items:center;gap:18px;border-bottom:5px solid var(--gold)}
+    .logo{width:94px;height:94px;object-fit:contain;background:#fff;border-radius:14px;padding:5px;flex:0 0 94px}.brand{font-size:12px;letter-spacing:.8px;color:#f5d989;font-weight:bold;line-height:1.5}.top h1{font-size:25px;line-height:1.2;margin:5px 0 7px;color:#fff}.top p{margin:0;font-size:13px;color:#f2f7f3;opacity:.95}.top .location{font-size:12px;color:#f5d989;margin-top:5px}
+    .nav{display:flex;gap:9px;margin:15px 0;flex-wrap:wrap}
+    .dash-quick{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin:16px 0 22px}
+    .dash-quick button{background:#f7faf7;border:1px solid #dce7df;color:#176b42;border-radius:12px;padding:15px 8px;display:flex;flex-direction:column;align-items:center;gap:8px;min-height:82px;font-weight:bold;cursor:pointer}
+    .dash-quick button:hover{background:#eaf4ed;border-color:#9bbba5}
+    .dash-icon{font-size:24px;line-height:1}
+    .dash-section-title{font-size:16px;font-weight:bold;color:var(--green);margin:18px 0 8px}
+    .dash-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:12px 0}
+    .dash-kpi{border:1px solid var(--line);border-radius:13px;padding:15px;background:#fbfdfb;min-width:0}
+    .dash-kpi .k-label{font-size:12px;color:var(--muted)}
+    .dash-kpi .k-value{font-size:clamp(17px,2vw,23px);font-weight:bold;color:var(--green);margin-top:8px;overflow-wrap:anywhere}
+    .dash-kpi .k-note{font-size:11px;color:var(--muted);margin-top:5px}
+    .dash-lower{display:grid;grid-template-columns:1.5fr 1fr;gap:13px;margin-top:14px}
+    .dash-box{border:1px solid var(--line);border-radius:13px;padding:15px;background:#fff;min-width:0}
+    .dash-bars{height:170px;display:flex;align-items:end;gap:7px;border-bottom:1px solid var(--line);padding:10px 2px 0}
+    .dash-bar-col{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:end;align-items:center;gap:5px}
+    .dash-bar{width:100%;max-width:34px;background:linear-gradient(180deg,#d6ad45,#176b42);border-radius:5px 5px 0 0;min-height:2px}
+    .dash-bar-label{font-size:10px;color:var(--muted)}
+    .dash-unit-row{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #edf2ee;font-size:12px}
+    .dash-unit-row:last-child{border-bottom:0}
+    @media(max-width:700px){.dash-quick{grid-template-columns:repeat(3,minmax(0,1fr))}.dash-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.dash-lower{grid-template-columns:1fr}}
+
+    .nav button{width:auto;background:#fff;color:var(--green);border:1px solid #cbd8ce;padding:11px 16px;border-radius:10px}
+    .nav button.active{background:var(--green);color:#fff;border-color:var(--green)}
+    .panel{background:#fff;border:1px solid var(--line);border-radius:15px;padding:20px;box-shadow:0 5px 20px #1231}
+    .panel h2{margin:0 0 5px;color:var(--green);font-size:21px}.desc{color:var(--muted);font-size:13px;margin:0 0 18px}
+    .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+    .field{margin-bottom:12px}.full{grid-column:1/-1}label{display:block;font-weight:bold;font-size:13px;margin:0 0 6px}
+    input,select{width:100%;padding:11px;border:1px solid #cbd8ce;border-radius:8px;font-size:14px;background:#fff;color:#20372a}
+    input[readonly]{background:#f0f5f1}.hint{font-size:12px;color:var(--muted);margin-top:5px}
+    .btn{border:0;border-radius:9px;background:var(--green);color:#fff;padding:12px 16px;font-weight:bold;cursor:pointer}
+    .btn.secondary{background:#eaf2ec;color:var(--green)}.btn.danger{background:#a33b32}.btn.small{padding:7px 10px;font-size:12px}
+    .actions{display:flex;gap:8px;flex-wrap:wrap}.status{margin-top:12px;font-size:13px;white-space:pre-wrap}
+    .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}
+    .stat{border:1px solid var(--line);border-radius:12px;padding:14px;background:#fbfdfb}.stat span{display:block;color:var(--muted);font-size:12px}.stat strong{display:block;font-size:22px;margin-top:7px;color:var(--green)}
+    .tablewrap{overflow:auto;margin-top:14px}table{border-collapse:collapse;width:100%;font-size:13px;min-width:720px}
+    th,td{padding:10px;border-bottom:1px solid #e5ece7;text-align:left;vertical-align:top}th{background:#edf4ef;color:#234a34}
+    .hidden{display:none!important}.filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:end}
+    #status{margin-top:12px}.pill{display:inline-block;padding:4px 8px;border-radius:20px;background:#eaf2ec;color:#176b42;font-size:11px}.pill.partial{background:#fff3d8;color:#8a5a00}.pill.unpaid{background:#fbe9e8;color:#a33b32}
+    .month-details{max-width:390px}.month-details summary{cursor:pointer;color:var(--green);font-weight:bold}
+    .month-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-top:8px}
+    .month-chip{border-radius:7px;padding:6px 7px;background:#fbe9e8;color:#a33b32;font-size:11px;line-height:1.35}
+    .month-chip.paid{background:#e6f4ea;color:#176b42}.month-chip.partial{background:#fff3d8;color:#8a5a00}
+    .status-tools{display:grid;grid-template-columns:minmax(180px,1fr) minmax(180px,240px);gap:10px;align-items:end;margin:12px 0}
+    .list-caption{font-size:13px;color:var(--muted);margin:8px 0}
+    .receipt-actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+    .receipt-paper{position:relative;isolation:isolate;overflow:hidden;background:#fff;color:#17231b;border:1px solid #d6dfd8;border-radius:12px;padding:24px;max-width:680px;margin:18px auto}
+    .receipt-watermark{position:absolute;inset:-12%;z-index:0;display:grid;grid-template-columns:1fr 1fr;align-content:space-around;justify-items:center;transform:rotate(-27deg);pointer-events:none;user-select:none}
+    .receipt-watermark span{font-size:19px;font-weight:800;letter-spacing:2px;white-space:nowrap;color:#176b42;opacity:.075;padding:24px 0}
+    .receipt-head{text-align:center;border-bottom:2px solid #176b42;padding-bottom:12px;margin-bottom:16px;position:relative}
+    .receipt-logo{width:76px;height:76px;object-fit:contain;display:block;margin:0 auto 7px}
+    .receipt-body{position:relative;z-index:1}
+    .receipt-head h2{color:#176b42;margin:4px 0;font-size:20px}
+    .receipt-table{width:100%;border-collapse:collapse;margin:12px 0}
+    .receipt-table td{padding:8px 5px;border-bottom:1px solid #e5ebe6}
+    .receipt-table td:first-child{color:#5c6c61;width:38%}
+    .receipt-total{font-size:20px;font-weight:bold;text-align:right;color:#176b42;margin:18px 0}
+    .receipt-foot{text-align:center;color:#617066;font-size:12px;margin-top:22px}
+    .receipt-validity{margin-top:12px;padding-top:10px;border-top:1px dashed #b9c9bd;text-align:center;color:#176b42;font-size:11px;font-weight:bold;font-style:italic;position:relative;z-index:1}
+    @media print{body.receipt-printing *{visibility:hidden!important}body.receipt-printing #receiptPanel,body.receipt-printing #receiptPanel *{visibility:visible!important}body.receipt-printing #receiptPanel{display:block!important;position:absolute;left:0;top:0;width:100%;margin:0;padding:0}body.receipt-printing #receiptPanel .receipt-actions,body.receipt-printing #receiptPanel .hint{display:none!important}body.receipt-printing #receiptPanel .receipt-paper{border:0;max-width:none;margin:0;padding:12mm}}
+
+    .qr-toolbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:end}
+    .qr-cards{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:16px}
+    .qr-card{width:100%;min-height:205px;border:2px solid var(--green);border-radius:12px;padding:12px;display:flex;gap:12px;align-items:center;background:#fff;break-inside:avoid;page-break-inside:avoid}
+    .qr-card-info{flex:1;min-width:0}.qr-card-brand{font-size:9px;letter-spacing:.3px;font-weight:bold;color:var(--green);line-height:1.35}
+    .qr-card-name{font-size:15px;font-weight:bold;margin:8px 0 5px;overflow-wrap:anywhere}
+    .qr-card-meta{font-size:10px;line-height:1.5;color:#425449}
+    .qr-card-code{width:112px;min-width:112px;text-align:center}.qr-code-box{width:108px;height:108px;margin:auto;display:flex;align-items:center;justify-content:center}
+    .qr-card-foot{font-size:8px;color:var(--muted);text-align:center;margin-top:5px}
+    .qr-note{background:#fff7df;border:1px solid #ead69b;border-radius:10px;padding:12px;color:#725b1e;font-size:13px;line-height:1.5;margin-top:15px}
+    .scanner-panel{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px;background:#f8fbf8}
+    #qr-reader{max-width:440px;margin:auto}
+    @media(max-width:700px){.qr-toolbar{grid-template-columns:1fr}.qr-cards{grid-template-columns:1fr}.qr-card{max-width:460px}}
+    @media print{
+      @page{size:A4;margin:10mm}
+      body{background:#fff}
+      body *{visibility:hidden!important}
+      #qrPrintArea,#qrPrintArea *{visibility:visible!important}
+      #qrPrintArea{position:absolute;left:0;top:0;width:100%}
+      #qrPrintArea .qr-cards{display:grid;grid-template-columns:repeat(2,85.6mm);gap:5mm;justify-content:center}
+      #qrPrintArea .qr-card{width:85.6mm;height:54mm;min-height:54mm;padding:3mm;border:1.2px solid #176b42;border-radius:3mm}
+      #qrPrintArea .qr-card-code{width:28mm;min-width:28mm}
+      #qrPrintArea .qr-code-box{width:27mm;height:27mm}
+      #qrPrintArea .qr-code-box img,#qrPrintArea .qr-code-box canvas{width:27mm!important;height:27mm!important}
+      #qrPrintArea .qr-card-name{font-size:10pt}
+      #qrPrintArea .qr-card-meta{font-size:7pt}
+      #qrPrintArea .qr-card-brand{font-size:6.5pt}
+      #qrPrintArea .qr-card-foot{font-size:5.5pt}
+    }
+
+    @media(max-width:700px){.status-tools{grid-template-columns:1fr}.month-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+    @media(max-width:700px){.app{margin:5px auto;padding:9px}.top{padding:14px;gap:12px}.logo{width:72px;height:82px;flex-basis:72px}.top h1{font-size:19px}.brand{font-size:10px}.top p{font-size:12px}.grid,.filters{grid-template-columns:1fr}.cards{grid-template-columns:1fr 1fr}.panel{padding:15px}.nav button{flex:1}}
+  .table-wrap{overflow-x:auto;width:100%}.table-wrap table{min-width:680px;width:100%}
+  
+.santri-suggest{position:relative;z-index:30;max-height:260px;overflow:auto;background:#fff;border:1px solid #cbd5e1;border-radius:10px;box-shadow:0 8px 22px rgba(0,0,0,.12);margin-top:4px}
+.santri-suggest.hidden{display:none}
+.santri-suggest button{display:block;width:100%;text-align:left;padding:10px 12px;border:0;border-bottom:1px solid #edf0f2;background:#fff;color:#1f2937;cursor:pointer}
+.santri-suggest button:hover{background:#eef7ef}
+.santri-suggest small{display:block;color:#64748b;margin-top:3px}
+
+
+    /* KH PAY modern interface refresh — visual-only overrides */
+    :root{
+      --green:#176b42;--green-deep:#103b2b;--green-soft:#eaf4ed;
+      --gold:#d6ad45;--ink:#183326;--muted:#68786f;--line:#e1eae3;
+      --surface:#ffffff;--page:#f2f6f3
+    }
+    html{scroll-behavior:smooth}
+    body{background:linear-gradient(145deg,#f1f6f2 0%,#f8faf8 54%,#f6f2e7 100%);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;color:var(--ink)}
+    .app{max-width:1380px;margin:20px auto;padding:18px}
+    .top{position:relative;overflow:hidden;background:linear-gradient(115deg,#103b2b 0%,#176b42 70%,#218653 100%);color:#fff;border:1px solid rgba(255,255,255,.12);border-bottom:5px solid var(--gold);border-radius:20px;padding:22px 26px;gap:20px;box-shadow:0 14px 35px rgba(16,59,43,.14)}
+    .top:after{content:"";position:absolute;right:-62px;top:-105px;width:250px;height:250px;border:1px solid rgba(255,255,255,.10);border-radius:50%;box-shadow:0 0 0 22px rgba(255,255,255,.025),0 0 0 48px rgba(255,255,255,.02);pointer-events:none}
+    .logo{width:88px;height:88px;flex:0 0 88px;object-fit:contain;background:#fff;border:2px solid rgba(231,204,126,.8);border-radius:17px;padding:4px;box-shadow:0 5px 15px rgba(0,0,0,.12)}
+    .brand{font-size:11px;letter-spacing:1.1px;color:#f4d987;font-weight:800;line-height:1.55}
+    .top h1{font-size:clamp(20px,2.4vw,29px);line-height:1.2;margin:5px 0 7px;color:#fff;letter-spacing:-.035em}
+    .top p{margin:0;font-size:13px;color:#eef6f0;opacity:1}
+    .top .location{font-size:11px;color:#f4d987;margin-top:7px;letter-spacing:.02em}
+    #loggedUser{font-size:11px!important;color:#f4f7f4!important;margin-top:9px!important}
+    .top .btn{position:relative;z-index:1;margin-top:9px!important;border-radius:9px;padding:8px 12px}
+    .top .btn.secondary{background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.28);color:#fff}
+    .nav{position:sticky;top:0;z-index:50;display:flex;gap:8px;margin:14px 0 17px;padding:9px;background:rgba(255,255,255,.88);border:1px solid var(--line);border-radius:14px;flex-wrap:wrap;box-shadow:0 5px 18px rgba(24,51,38,.045);backdrop-filter:blur(12px)}
+    .nav button{width:auto;flex:0 0 auto;background:transparent;color:#42604d;border:1px solid transparent;padding:10px 13px;border-radius:10px;font-size:12px;font-weight:750;transition:background .18s,border-color .18s,transform .18s}
+    .nav button:hover{background:#f1f7f2;border-color:#dce9df;transform:translateY(-1px)}
+    .nav button.active{background:var(--green);color:#fff;border-color:var(--green);box-shadow:0 4px 10px rgba(23,107,66,.16)}
+    .panel{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 8px 26px rgba(18,55,37,.055);margin-bottom:16px}
+    .panel h2{margin:0 0 6px;color:var(--green-deep);font-size:21px;letter-spacing:-.025em}
+    .panel h3{color:var(--green-deep);letter-spacing:-.015em}
+    .desc{color:var(--muted);font-size:12px;line-height:1.6;margin:0 0 18px}
+    .dash-section-title{font-size:13px;font-weight:850;color:var(--green);margin:20px 0 10px;letter-spacing:.025em}
+    .dash-quick{grid-template-columns:repeat(6,minmax(0,1fr));gap:11px;margin:14px 0 22px}
+    .dash-quick button{background:linear-gradient(180deg,#fff,#f8fbf8);border:1px solid var(--line);color:var(--green);border-radius:14px;padding:14px 8px;min-height:88px;font-size:11px;transition:transform .18s,box-shadow .18s,border-color .18s}
+    .dash-quick button:hover{background:#f0f7f1;border-color:#a9c8b1;box-shadow:0 7px 17px rgba(23,107,66,.08);transform:translateY(-2px)}
+    .dash-icon{font-size:23px;color:var(--gold)}
+    .dash-kpis{grid-template-columns:repeat(4,minmax(0,1fr));gap:11px;margin:12px 0}
+    .dash-kpi{border:1px solid var(--line);border-radius:14px;padding:16px;background:linear-gradient(160deg,#fff,#fbfdfb);box-shadow:0 3px 12px rgba(17,59,42,.025);transition:transform .18s,box-shadow .18s}
+    .dash-kpi:hover{transform:translateY(-2px);box-shadow:0 8px 19px rgba(17,59,42,.07)}
+    .dash-kpi .k-label{font-size:11px;color:var(--muted);font-weight:650}
+    .dash-kpi .k-value{font-size:clamp(16px,1.8vw,22px);font-weight:850;color:var(--green-deep);margin-top:9px;font-variant-numeric:tabular-nums}
+    .dash-kpi .k-note{font-size:10px;color:#819087;margin-top:6px}
+    .dash-lower{grid-template-columns:1.45fr 1fr;gap:13px;margin-top:14px}
+    .dash-box{border:1px solid var(--line);border-radius:15px;padding:17px;background:#fff}
+    .dash-bars{height:180px;gap:9px;border-bottom:1px solid var(--line);padding:12px 3px 0}
+    .dash-bar{background:linear-gradient(180deg,#e4c66e 0%,#218653 100%);border-radius:6px 6px 0 0;min-height:3px}
+    .dash-bar-label{font-size:9px;color:var(--muted);font-weight:650}
+    .dash-unit-row{padding:10px 0;border-bottom:1px solid #edf2ee;font-size:11px}
+    .dash-unit-row b{color:var(--green-deep);font-variant-numeric:tabular-nums}
+    .grid{gap:14px}
+    .field{margin-bottom:13px}
+    label{display:block;color:#314d3b;font-weight:750;font-size:12px;margin:0 0 7px}
+    input,select{width:100%;padding:12px 13px;border:1px solid #d2dfd5;border-radius:10px;font-size:13px;background:#fff;color:#20372a;outline:none;transition:border-color .16s,box-shadow .16s}
+    input::placeholder{color:#a0aaa3}
+    input:focus,select:focus{border-color:#72a684;box-shadow:0 0 0 3px rgba(33,134,83,.11)}
+    input[readonly]{background:#f3f7f4;color:#53675b}
+    .hint{font-size:11px;color:var(--muted);line-height:1.55;margin-top:6px}
+    .btn{border:1px solid var(--green);border-radius:10px;background:linear-gradient(135deg,#176b42,#218653);color:#fff;padding:11px 16px;font-size:12px;font-weight:800;cursor:pointer;box-shadow:0 3px 9px rgba(23,107,66,.10);transition:transform .16s,box-shadow .16s,filter .16s}
+    .btn:hover{filter:brightness(1.04);transform:translateY(-1px);box-shadow:0 6px 14px rgba(23,107,66,.14)}
+    .btn:active{transform:translateY(0)}
+    .btn:disabled{opacity:.55;cursor:not-allowed;transform:none;box-shadow:none}
+    .btn.secondary{background:#edf5ef;color:var(--green);border-color:#d8e7dc;box-shadow:none}
+    .btn.secondary:hover{background:#e2f0e6}
+    .btn.danger{background:#a33b32;border-color:#a33b32;color:#fff}
+    .btn.small{padding:7px 10px;font-size:11px;border-radius:8px}
+    .actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+    .status{margin-top:12px;font-size:12px;line-height:1.5;white-space:pre-wrap}
+    .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:11px;margin:14px 0}
+    .stat{border:1px solid var(--line);border-radius:13px;padding:14px;background:linear-gradient(160deg,#fff,#fafdfa)}
+    .stat span{display:block;color:var(--muted);font-size:11px}
+    .stat strong{display:block;font-size:20px;margin-top:8px;color:var(--green-deep);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+    .tablewrap,.table-wrap{overflow:auto;margin-top:13px;border:1px solid var(--line);border-radius:12px;background:#fff}
+    table{border-collapse:separate;border-spacing:0;width:100%;font-size:12px;min-width:720px}
+    th,td{padding:11px 12px;border-bottom:1px solid #e9efea;text-align:left;vertical-align:middle}
+    th{position:sticky;top:0;background:#edf5ef;color:#2d513a;font-size:10px;font-weight:850;letter-spacing:.035em;text-transform:uppercase;white-space:nowrap}
+    tbody tr:last-child td{border-bottom:0}
+    tbody tr:hover td{background:#fbfdfb}
+    td small{color:#77877d;font-size:10px}
+    .hidden{display:none!important}
+    .filters{grid-template-columns:repeat(4,minmax(0,1fr));gap:11px;align-items:end}
+    #status{margin-top:12px}
+    .pill{display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border-radius:999px;background:#eaf4ed;color:#176b42;font-size:10px;font-weight:800}
+    .pill.partial{background:#fff4da;color:#8a5a00}
+    .pill.unpaid{background:#fbe9e8;color:#a33b32}
+    .month-details{max-width:390px}
+    .month-details summary{cursor:pointer;color:var(--green);font-weight:800;font-size:11px}
+    .month-grid{gap:6px;margin-top:9px}
+    .month-chip{border-radius:8px;padding:7px;background:#fbe9e8;color:#a33b32;font-size:10px;line-height:1.4}
+    .month-chip.paid{background:#e6f4ea;color:#176b42}
+    .month-chip.partial{background:#fff3d8;color:#8a5a00}
+    .status-tools{gap:11px;margin:13px 0}
+    .list-caption{font-size:11px;color:var(--muted);margin:9px 0}
+    .receipt-actions{gap:8px;margin:12px 0}
+    .receipt-paper{border:1px solid #d6dfd8;border-radius:14px;padding:25px;box-shadow:0 8px 24px rgba(18,55,37,.06)}
+    .receipt-watermark span{color:#176b42;opacity:.055}
+    .receipt-head{border-bottom:2px solid var(--green);padding-bottom:13px}
+    .receipt-head h2{color:var(--green);font-weight:850}
+    .receipt-table td{padding:9px 6px}
+    .receipt-total{color:var(--green);font-weight:850}
+    .qr-toolbar{gap:11px}
+    .qr-card{border:1px solid var(--green);border-radius:13px;box-shadow:0 4px 12px rgba(23,107,66,.05)}
+    .qr-card-name{color:var(--green-deep)}
+    .qr-note{background:#fff9e8;border:1px solid #ead69b;border-radius:12px;padding:13px;color:#725b1e;font-size:12px;line-height:1.6}
+    .scanner-panel{border:1px solid var(--line);border-radius:13px;padding:14px;background:#f8fbf8}
+    .santri-suggest{border:1px solid #d8e4da;border-radius:11px;box-shadow:0 12px 25px rgba(0,0,0,.10)}
+    .santri-suggest button{font-size:12px}
+    #loginGate{background:radial-gradient(circle at 15% 15%,rgba(214,173,69,.18),transparent 32%),linear-gradient(135deg,#eaf3ec,#f8f5e8)!important}
+    #loginGate form{border:1px solid #dce7df!important;border-top:5px solid var(--gold)!important;border-radius:22px!important;padding:30px!important;width:min(430px,100%)!important;box-shadow:0 18px 55px rgba(16,59,43,.16)!important}
+    #loginGate img{width:112px;height:112px;object-fit:contain;margin:2px auto 12px}
+    #loginGate form label{text-align:left}
+    #loginGate form input{margin:6px 0 14px!important}
+    #loginGate #loginBtn{width:100%;padding:13px;border-radius:11px}
+    #loginMessage{min-height:16px}
+    @media(max-width:1000px){
+      .app{margin:10px auto;padding:12px}
+      .dash-quick{grid-template-columns:repeat(3,minmax(0,1fr))}
+      .dash-lower{grid-template-columns:1fr}
+    }
+    @media(max-width:700px){
+      .app{margin:0 auto;padding:10px}
+      .top{padding:15px;gap:12px;border-radius:15px}
+      .logo{width:66px;height:66px;flex-basis:66px;border-radius:13px}
+      .brand{font-size:9px;letter-spacing:.8px}
+      .top h1{font-size:18px;margin:4px 0}
+      .top p{font-size:11px}
+      .top .location{font-size:9px}
+      .top .btn{font-size:10px;padding:7px 9px}
+      .nav{top:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;padding:7px;gap:6px;margin:10px 0 13px}
+      .nav button{padding:9px 11px;font-size:10px}
+      .panel{padding:15px;border-radius:14px}
+      .panel h2{font-size:18px}
+      .desc{font-size:11px;margin-bottom:14px}
+      .dash-quick{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+      .dash-quick button{min-height:76px;padding:11px 5px;font-size:10px}
+      .dash-icon{font-size:20px}
+      .dash-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+      .dash-kpi{padding:12px}
+      .dash-kpi .k-value{font-size:16px}
+      .dash-kpi .k-note{font-size:9px}
+      .grid,.filters{grid-template-columns:1fr;gap:8px}
+      .cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+      .stat{padding:11px}
+      .stat strong{font-size:17px}
+      .field{margin-bottom:10px}
+      input,select{font-size:13px;padding:11px}
+      .actions{gap:7px}
+      .actions .btn{flex:0 0 auto}
+      .tablewrap,.table-wrap{border-radius:10px}
+      .qr-toolbar{grid-template-columns:1fr}
+      .qr-cards{grid-template-columns:1fr}
+      .qr-card{max-width:460px}
+      .receipt-paper{padding:15px}
+    }
+    @media(max-width:400px){
+      .app{padding:7px}
+      .top{padding:12px}
+      .logo{width:56px;height:56px;flex-basis:56px}
+      .top h1{font-size:16px}
+      .top p{font-size:10px}
+      .cards{grid-template-columns:1fr 1fr}
+      #loginGate form{padding:23px!important}
+    }
+    @media(prefers-reduced-motion:reduce){
+      html{scroll-behavior:auto}
+      *,*:before,*:after{transition:none!important;animation:none!important}
+    }
+    @media print{
+      body{background:#fff!important}
+      .app{max-width:none;margin:0;padding:0}
+      .top,.nav{display:none!important}
+      .panel{border:0;box-shadow:none;padding:0}
+    }
+
+  </style>
+</head>
+<body>
+<div id="loginGate" style="position:fixed;inset:0;z-index:99999;background:linear-gradient(135deg,#eaf3ec,#f8f5e8);display:flex;align-items:center;justify-content:center;padding:18px">
+ <form id="loginForm" style="background:#fff;border:1px solid #dce7df;border-top:6px solid #176b42;border-radius:18px;padding:28px;width:min(420px,100%);box-shadow:0 12px 40px #1232">
+   <div style="text-align:center;margin-bottom:12px">
+    <img src=""https://raw.githubusercontent.com/yppa-khoirulhuda/KH-PAY/redesign-ui/apps-script/logo-khoirulhuda.png" alt="Logo Yayasan Pondok Pesantren Al-Qur'an Khoirul Huda" style="width:104px;height:104px;object-fit:contain;display:block;margin:0 auto 12px">
+    <div style="color:#176b42;font-weight:700;font-size:25px;letter-spacing:1.2px;line-height:1.2">KH PAY</div>
+    <div style="color:#176b42;font-weight:700;font-size:12px;letter-spacing:.4px;margin-top:8px">YAYASAN PONDOK PESANTREN</div>
+    <div style="color:#176b42;font-weight:700;font-size:15px;margin-top:2px">AL-QUR'AN KHOIRUL HUDA</div>
+   </div>
+   <p style="text-align:center;color:#66756d;font-size:13px;margin:0 0 22px">Sistem Pembayaran & Administrasi Santri</p>
+   <label for="loginEmail">Email</label><input id="loginEmail" type="email" required autocomplete="username" value="yppakhoirulhuda@gmail.com" placeholder="Masukkan email" style="margin:6px 0 14px">
+   <label for="loginPassword">Kata Sandi</label><input id="loginPassword" type="password" required autocomplete="current-password" placeholder="Masukkan kata sandi" style="margin:6px 0 16px">
+   <button class="btn" id="loginBtn" type="submit" style="width:100%">MASUK</button><div id="loginMessage" style="font-size:12px;color:#a33b32;margin-top:12px;white-space:pre-wrap"></div>
+  </form>
+</div>
+
+<div class="app" id="mainApp" style="display:none">
+  <header class="top">
+    <img class="logo" src=""https://raw.githubusercontent.com/yppa-khoirulhuda/KH-PAY/redesign-ui/apps-script/logo-khoirulhuda.png" alt="Logo Yayasan Pondok Pesantren Al-Qur'an Khoirul Huda">
+    <div>
+      <div class="brand">YAYASAN PONDOK PESANTREN</div>
+      <div class="brand">AL-QUR'AN KHOIRUL HUDA</div>
+      <h1>SISTEM KEUANGAN & ADMINISTRASI</h1>
+      <p>Pembayaran, Laporan Keuangan &amp; Database Santri</p>
+      <div class="location">Cibadak – Margaluyu – Pangalengan – Bandung</div><div id="loggedUser" style="font-size:11px;color:#fff;margin-top:8px"></div><button type="button" class="btn secondary small" onclick="changePasswordKH()" style="margin-top:8px">Ganti Kata Sandi</button> <button type="button" class="btn secondary small" onclick="logoutKH()" style="margin-top:8px">Keluar</button>
+    </div>
+  </header>
+
+  <nav class="nav">
+    <button id="navDashboard" class="active" onclick="showPage('dashboard')">▦ Dashboard</button>
+    <button id="navPembayaran" onclick="showPage('pembayaran')">▣ Pembayaran</button>
+    <button id="navEdit" onclick="showPage('edit')">✎ Edit Pembayaran</button>
+    <button id="navLaporan" onclick="showPage('laporan')">▤ Laporan</button>
+    <button id="navSantri" onclick="showPage('santri')">♙ Data Santri</button>
+    <button id="navStatus" onclick="showPage('status')">◉ Status Pembayaran</button>
+    <button id="navQr" onclick="showPage('qr')">▦ QR Santri</button>
+    <button id="navUsers" class="hidden" onclick="showPage('users')">♙ Manajemen Pengguna</button>
+  </nav>
+
+  <section id="pageDashboard" class="panel">
+    <h2>Dashboard KH PAY</h2>
+    <p class="desc">Ringkasan pembayaran dan aktivitas Yayasan Pondok Pesantren Al-Qur’an Khoirul Huda.</p>
+    <div class="dash-section-title">Menu Cepat</div>
+    <div class="dash-quick">
+      <button type="button" onclick="showPage('pembayaran')"><span class="dash-icon">＋</span><span>Pembayaran</span></button>
+      <button type="button" onclick="showPage('laporan')"><span class="dash-icon">▤</span><span>Laporan</span></button>
+      <button type="button" onclick="showPage('santri')"><span class="dash-icon">♙</span><span>Data Santri</span></button>
+      <button type="button" onclick="showPage('status')"><span class="dash-icon">◉</span><span>Status Bayar</span></button>
+      <button type="button" onclick="showPage('qr')"><span class="dash-icon">▦</span><span>QR Santri</span></button>
+      <button type="button" onclick="showPage('edit')"><span class="dash-icon">✎</span><span>Edit Bayar</span></button>
+    </div>
+    <div class="dash-section-title">Ringkasan Keuangan</div>
+    <div class="dash-kpis">
+      <div class="dash-kpi"><div class="k-label">Total Penerimaan</div><div class="k-value" id="dashTotal">Memuat...</div><div class="k-note">Akumulasi transaksi tercatat</div></div>
+      <div class="dash-kpi"><div class="k-label">Jumlah Transaksi</div><div class="k-value" id="dashTransactions">--</div><div class="k-note">Seluruh transaksi tercatat</div></div>
+      <div class="dash-kpi"><div class="k-label">Santri Aktif</div><div class="k-value" id="dashStudents">--</div><div class="k-note">Data santri aktif</div></div>
+      <div class="dash-kpi"><div class="k-label">Tahun Pelajaran</div><div class="k-value" id="dashYear">--</div><div class="k-note">Tahun pelajaran aplikasi</div></div>
+      <div class="dash-kpi"><div class="k-label">Penerimaan Hari Ini</div><div class="k-value" id="dashToday">--</div><div class="k-note"><span id="dashTodayCount">0</span> transaksi hari ini</div></div>
+      <div class="dash-kpi"><div class="k-label">Penerimaan Bulan Ini</div><div class="k-value" id="dashMonth">--</div><div class="k-note"><span id="dashMonthCount">0</span> transaksi bulan ini</div></div>
+      <div class="dash-kpi"><div class="k-label">Syahriyyah</div><div class="k-value" id="dashSyahriyyah">--</div><div class="k-note">Akumulasi transaksi Syahriyyah</div></div>
+      <div class="dash-kpi"><div class="k-label">Pembayaran Lainnya</div><div class="k-value" id="dashOthers">--</div><div class="k-note">Akumulasi pembayaran lainnya</div></div>
+    </div>
+    <div class="dash-lower">
+      <div class="dash-box">
+        <div class="dash-section-title" style="margin-top:0">Grafik Penerimaan Bulanan</div>
+        <div class="hint" id="dashChartNote">Memuat data transaksi...</div>
+        <div class="dash-bars" id="dashMonthlyChart"></div>
+      </div>
+      <div class="dash-box">
+        <div class="dash-section-title" style="margin-top:0">Penerimaan Per Unit</div>
+        <div class="hint" id="dashUnitNote">Memuat data transaksi...</div>
+        <div id="dashUnitSummary"></div>
+      </div>
+    </div>
+    <p class="hint" id="dashUpdated" style="margin-top:14px">Data dashboard diperbarui saat halaman dibuka.</p>
+  </section>
+
+  <section id="pagePembayaran" class="panel hidden">
+    <h2>Input Pembayaran</h2><p class="desc">Pilih santri, jenis pembayaran, lalu simpan transaksi.</p>
+    <form id="paymentForm"><div class="grid">
+      <div class="field"><label for="tanggal">Tanggal Pembayaran *</label><input id="tanggal" type="date" required></div>
+      <div class="field"><label for="identitas">Cari ID atau Nama Santri *</label><input id="identitas" placeholder="Ketik ID atau nama santri..." autocomplete="off" required>
+      <div id="santriSuggest" class="santri-suggest hidden"></div>
+      <small id="santriLoadInfo" class="hint">Memuat data santri...</small><datalist id="santriOptions"></datalist><div class="actions" style="margin-top:7px"><button type="button" class="btn secondary small" onclick="openQrScanner()">▦ Scan QR Santri</button></div><div id="scannerPanel" class="scanner-panel hidden"><div id="qr-reader"></div><div class="actions" style="justify-content:center;margin-top:8px"><button type="button" class="btn secondary small" onclick="closeQrScanner()">Tutup Kamera</button></div><div id="scannerStatus" class="hint"></div></div><div class="hint">Hanya santri berstatus Aktif yang dapat dipilih.</div></div>
+      <div class="field"><label>ID Santri</label><input id="idSantri" readonly placeholder="Otomatis terisi"></div>
+      <div class="field"><label>Nama Santri</label><input id="namaSantri" readonly placeholder="Otomatis terisi"></div>
+      <div class="field"><label>Unit Pendidikan</label><input id="unit" readonly placeholder="Otomatis terisi"></div>
+      <div class="field"><label>Kelas</label><input id="kelas" readonly placeholder="Otomatis terisi"></div>
+      <div class="field full"><label for="jenisPembayaran">Jenis Pembayaran *</label><select id="jenisPembayaran" required><option value="">Pilih jenis pembayaran</option><option value="Pembayaran Syahriyyah">Pembayaran Syahriyyah</option><option value="Lainnya">Lainnya</option></select></div>
+      <div class="field" id="tahunPembayaranField"><label for="tahunPelajaran">Tahun Pelajaran *</label><select id="tahunPelajaran" required><option value="">Memuat tahun pelajaran...</option></select><div class="hint">Contoh: 2026/2027.</div></div>
+      <div class="field" id="bulanField"><label for="bulan">Pembayaran Bulan *</label><select id="bulan" required><option value="">Pilih bulan</option><option>Juli</option><option>Agustus</option><option>September</option><option>Oktober</option><option>November</option><option>Desember</option><option>Januari</option><option>Februari</option><option>Maret</option><option>April</option><option>Mei</option><option>Juni</option></select><div class="hint">Mengikuti tahun pelajaran yang dipilih.</div></div>
+      <div class="field hidden" id="keteranganField"><label for="keterangan">Keterangan Pembayaran *</label><input id="keterangan" placeholder="Contoh: uang ujian, daftar ulang, kegiatan"></div>
+      <div class="field"><label for="nominal">Nominal Pembayaran (Rp) *</label><input id="nominal" type="number" min="1" step="1" placeholder="Contoh: 150000" required></div>
+      <div class="field"><label for="metode">Metode Pembayaran *</label><select id="metode" required><option value="">Pilih metode</option><option>Tunai</option><option>Transfer Bank</option><option>QRIS</option></select></div>
+      <div class="field full"><label for="penerima">Penerima *</label><input id="penerima" placeholder="Nama petugas penerima" required></div>
+    </div><button id="saveBtn" class="btn" type="submit">SIMPAN PEMBAYARAN</button><div id="paymentStatus" class="status"></div></form>
+    <section id="receiptPanel" class="hidden">
+      <div class="receipt-actions"><button type="button" class="btn" onclick="printReceipt()">Cetak Kwitansi</button><button type="button" class="btn secondary" id="downloadReceiptBtn" onclick="downloadReceiptPDF()">Download PDF</button></div>
+      <div id="receiptContent" class="receipt-paper"></div>
+      <p class="hint">Klik Download PDF untuk mengunduh kwitansi langsung dalam format PDF.</p>
+    </section>
+  </section>
+
+  <section id="pageEdit" class="panel hidden">
+    <h2>Edit Pembayaran</h2>
+    <p class="desc">Cari transaksi yang sudah tersimpan, lalu pilih Edit untuk memperbaiki data.</p>
+    <div class="filters">
+      <div class="field"><label for="editSearch">Cari nama / ID santri</label><input id="editSearch" placeholder="Ketik nama atau ID santri"></div>
+      <div class="field"><label for="editDate">Tanggal pembayaran</label><input id="editDate" type="date"></div>
+      <div class="field"><label for="editType">Jenis pembayaran</label><select id="editType"><option value="">Semua jenis</option><option>Pembayaran Syahriyyah</option><option>Lainnya</option></select></div>
+      <div class="field"><label>&nbsp;</label><button type="button" class="btn" onclick="loadEditablePayments()">Cari Transaksi</button></div>
+    </div>
+    <div id="editList" class="table-wrap"><p class="hint">Tekan Cari Transaksi untuk memuat riwayat pembayaran.</p></div>
+    <div id="editFormWrap" class="hidden" style="margin-top:20px;border-top:1px solid var(--line);padding-top:18px">
+      <h3>Perbaiki Data Transaksi</h3>
+      <input type="hidden" id="editRow">
+      <div class="grid">
+        <div class="field"><label for="editTanggal">Tanggal Pembayaran *</label><input id="editTanggal" type="date" required></div>
+        <div class="field"><label for="editIdentitas">ID / Nama Santri *</label><input id="editIdentitas" list="santriOptions" required></div>
+        <div class="field"><label for="editJenis">Jenis Pembayaran *</label><select id="editJenis"><option>Pembayaran Syahriyyah</option><option>Lainnya</option></select></div>
+        <div class="field"><label for="editTahun">Tahun Pelajaran</label><input id="editTahun" placeholder="Contoh: 2026/2027"></div>
+        <div class="field" id="editBulanField"><label for="editBulan">Bulan Pembayaran</label><select id="editBulan"><option value="">Pilih bulan</option><option>Juli</option><option>Agustus</option><option>September</option><option>Oktober</option><option>November</option><option>Desember</option><option>Januari</option><option>Februari</option><option>Maret</option><option>April</option><option>Mei</option><option>Juni</option></select></div>
+        <div class="field"><label for="editNominal">Nominal (Rp) *</label><input id="editNominal" type="number" min="1" step="1" required></div>
+        <div class="field"><label for="editMetode">Metode Pembayaran *</label><select id="editMetode"><option>Tunai</option><option>Transfer Bank</option><option>QRIS</option></select></div>
+        <div class="field"><label for="editPenerima">Penerima *</label><input id="editPenerima" required></div>
+        <div class="field full" id="editKeteranganField"><label for="editKeterangan">Keterangan</label><input id="editKeterangan"></div>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn" id="editSaveBtn" onclick="savePaymentEdit()">SIMPAN PERUBAHAN</button>
+        <button type="button" class="btn secondary" onclick="cancelPaymentEdit()">BATAL</button>
+      </div>
+      <div id="editStatus" class="status"></div>
+    </div>
+    <p class="hint">Setiap perubahan akan dicatat pada lembar Audit Edit Pembayaran di Google Spreadsheet.</p>
+  </section>
+
+  <section id="pageLaporan" class="panel hidden">
+    <h2>Laporan Pembayaran</h2><p class="desc">Lihat transaksi berdasarkan periode, jenis pembayaran, dan unit pendidikan.</p>
+    <div class="filters">
+      <div class="field"><label for="filterTahun">Tahun Pelajaran</label><select id="filterTahun"><option value="">Semua tahun</option></select></div>
+      <div class="field"><label for="filterUnit">Unit pendidikan</label><select id="filterUnit"><option value="">Semua unit</option></select></div>
+      <div class="field"><label for="filterKelas">Kelas</label><select id="filterKelas"><option value="">Semua kelas</option></select></div>
+      <div class="field"><label for="filterBulan">Bulan</label><select id="filterBulan"><option value="">Semua bulan</option><option>Juli</option><option>Agustus</option><option>September</option><option>Oktober</option><option>November</option><option>Desember</option><option>Januari</option><option>Februari</option><option>Maret</option><option>April</option><option>Mei</option><option>Juni</option></select></div>
+      <div class="field"><label for="filterJenis">Jenis pembayaran</label><select id="filterJenis"><option value="">Semua jenis</option><option>Pembayaran Syahriyyah</option><option>Lainnya</option></select></div>
+      <div class="field"><label for="filterFrom">Dari tanggal</label><input id="filterFrom" type="date"></div>
+      <div class="field"><label for="filterTo">Sampai tanggal</label><input id="filterTo" type="date"></div>
+    </div>
+    <div class="actions"><button class="btn" onclick="loadReport()">Tampilkan Laporan</button><button class="btn secondary" onclick="clearReportFilters()">Reset Filter</button><button class="btn" onclick="openReportExport()">Cetak / Save PDF</button></div>
+    <div class="cards">
+      <div class="stat"><span>Jumlah Transaksi</span><strong id="reportCount">0</strong></div>
+      <div class="stat"><span>Total Penerimaan</span><strong id="reportTotal">Rp 0</strong></div>
+      <div class="stat"><span>Santri Aktif</span><strong id="reportRows">0</strong></div>
+    </div>
+    <div class="field" style="margin:14px 0"><label for="reportStudentSearch">Cari nama atau ID santri pada laporan</label><input id="reportStudentSearch" placeholder="Ketik nama atau ID santri..."></div>
+    <div id="reportTable" class="tablewrap"></div>
+    <div id="reportExportPanel" class="panel hidden" style="margin-top:14px;border:1px solid #d7e2da">
+      <h3>Ekspor Laporan</h3><p class="desc">Pilih cara keluaran laporan yang sedang tampil.</p>
+      <div class="actions">
+        <button type="button" class="btn" onclick="printVisibleReport()">Cetak Laporan</button>
+        <button type="button" class="btn" onclick="downloadVisibleReportPDF()">Download PDF</button>
+        <button type="button" class="btn secondary" onclick="closeReportExport()">Tutup</button>
+      </div>
+      <div id="reportExportStatus" class="status"></div>
+    </div>
+  </section>
+
+
+  <section id="pageStatus" class="panel hidden">
+    <h2>Status Pembayaran Santri</h2>
+    <p class="desc">Pantau santri yang sudah membayar, belum lunas, atau belum membayar berdasarkan filter.</p>
+    <div class="filters">
+      <div class="field"><label for="statusTahun">Tahun Pelajaran</label><select id="statusTahun"><option value="">Memuat tahun...</option></select></div>
+      <div class="field"><label for="statusUnit">Unit Pendidikan</label><select id="statusUnit"><option value="">Semua unit</option></select></div>
+      <div class="field"><label for="statusKelas">Kelas</label><select id="statusKelas"><option value="">Semua kelas</option></select></div>
+      <div class="field"><label for="statusBulan">Bulan</label><select id="statusBulan"><option value="">Semua bulan</option><option>Juli</option><option>Agustus</option><option>September</option><option>Oktober</option><option>November</option><option>Desember</option><option>Januari</option><option>Februari</option><option>Maret</option><option>April</option><option>Mei</option><option>Juni</option></select></div>
+      <div class="field"><label for="statusJenis">Jenis Pembayaran</label><select id="statusJenis"><option value="Pembayaran Syahriyyah">Pembayaran Syahriyyah</option><option value="Lainnya">Lainnya</option><option value="">Semua jenis</option></select></div>
+      <div class="field"><label for="statusBayar">Status Pembayaran</label><select id="statusBayar"><option value="">Semua Status</option><option value="SUDAH">Sudah Bayar</option><option value="BELUM">Belum Bayar</option><option value="GRATIS">Gratis</option></select></div>
+    </div>
+    <div class="actions"><button class="btn" onclick="loadPaymentStatus()">Tampilkan Status</button><button class="btn secondary" onclick="resetPaymentStatusFilters()">Reset Filter</button><button class="btn secondary" onclick="printPaymentStatus()">Cetak</button></div>
+    <div class="cards">
+      <div class="stat"><span>Total Santri Aktif</span><strong id="statusTotal">0</strong></div>
+      <div class="stat"><span>Lunas / Sudah Bayar</span><strong id="statusPaid">0</strong></div>
+      <div class="stat"><span>Belum Lunas</span><strong id="statusPartial">0</strong></div>
+      <div class="stat"><span>Belum Bayar</span><strong id="statusUnpaid">0</strong></div>
+      <div class="stat"><span>Total Nominal Tercatat</span><strong id="statusAmount">Rp 0</strong></div>
+    </div>
+    <p id="statusExplanation" class="hint"></p>
+    <div class="status-tools">
+      <div class="field"><label for="statusSearch">Cari nama santri dalam hasil</label><input id="statusSearch" placeholder="Ketik nama atau ID santri..." oninput="renderPaymentStatus()"></div>
+    </div>
+    <p id="statusListCaption" class="list-caption">Daftar nama santri sesuai filter.</p>
+    <div id="paymentStatusTable" class="tablewrap"></div>
+  </section>
+
+  <section id="pageSantri" class="panel hidden">
+    <h2>Data Santri</h2><p class="desc">Kelola database santri aktif dan nonaktif. Data disimpan pada sheet Pembayaran Infak.</p>
+    <form id="studentForm">
+      <input type="hidden" id="editMode" value="tambah">
+      <div class="grid">
+        <div class="field"><label for="studentId">ID Santri *</label><input id="studentId" required placeholder="Masukkan ID unik"></div>
+        <div class="field"><label for="studentName">Nama Lengkap *</label><input id="studentName" required placeholder="Nama lengkap santri"></div>
+        <div class="field"><label for="studentUnit">Unit Pendidikan *</label><select id="studentUnit" required><option value="">Pilih unit</option></select></div>
+        <div class="field"><label for="studentClass">Kelas *</label><input id="studentClass" required placeholder="Contoh: Kelas 7 / Kelompok A"></div>
+        <div class="field"><label for="studentTariff">Tarif Syahriyyah (Rp)</label><input id="studentTariff" type="number" min="0" step="1" value="0"></div>
+      </div>
+      <div class="actions"><button id="studentSaveBtn" class="btn" type="submit">SIMPAN DATA SANTRI</button><button type="button" class="btn secondary" onclick="resetStudentForm()">Batal / Bersihkan</button></div>
+      <div id="studentStatus" class="status"></div>
+    </form>
+    <hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
+    <div class="field"><label for="studentSearch">Cari santri</label><input id="studentSearch" placeholder="Cari ID atau nama santri..." oninput="renderStudents()"></div>
+    <div id="studentTable" class="tablewrap"></div>
+  </section>
+
+  <section id="pageQr" class="panel hidden">
+    <h2>QR Code Santri</h2>
+    <p class="desc">Buat QR Code identitas unik santri, cetak kartu, dan cetak banyak kartu sekaligus.</p>
+    <div class="qr-toolbar">
+      <div class="field"><label for="qrUnit">Unit Pendidikan</label><select id="qrUnit"><option value="">Semua unit</option></select></div>
+      <div class="field"><label for="qrStudentStatus">Status Santri</label><select id="qrStudentStatus"><option value="Aktif">Aktif saja</option><option value="">Semua status</option><option value="Nonaktif">Nonaktif saja</option></select></div>
+      <div class="field"><label for="qrSearch">Cari Santri</label><input id="qrSearch" placeholder="Cari ID atau nama..." oninput="renderQrCards()"></div>
+    </div>
+    <div class="actions">
+      <button class="btn" onclick="loadQrDirectory()">Muat Data Santri</button>
+      <button class="btn secondary" onclick="printQrCards()">Cetak Kartu Massal</button>
+    </div>
+    <p id="qrCount" class="hint">Data QR belum dimuat.</p>
+    <div id="qrPrintArea"><div id="qrCards" class="qr-cards"></div></div>
+    <div class="qr-note">
+      <b>Informasi QRIS:</b> QR Code pada kartu ini berfungsi sebagai identitas santri untuk pencarian dan input pembayaran KH PAY. QRIS untuk menerima uang secara digital perlu akun merchant dan integrasi resmi dari bank atau penyedia pembayaran. KH PAY belum mengaktifkan transaksi QRIS otomatis.
+    </div>
+  </section>
+
+  <section id="pageUsers" class="panel hidden">
+    <h2>Manajemen Pengguna KH PAY</h2>
+    <p class="desc">Khusus Admin Utama. Buat akun, tentukan peran, dan aktifkan atau nonaktifkan akses pengguna.</p>
+    <div class="grid">
+      <div class="field"><label for="userName">Nama Pengguna *</label><input id="userName" placeholder="Nama lengkap pengguna"></div>
+      <div class="field"><label for="userEmail">Email Gmail *</label><input id="userEmail" type="email" placeholder="nama@gmail.com"></div>
+      <div class="field"><label for="userRole">Peran *</label><select id="userRole"><option value="">Pilih peran</option><option>Admin Yayasan</option><option>Bendahara</option><option>Kepala Unit</option><option>Operator Unit</option></select></div>
+      <div class="field hidden" id="userUnitField"><label for="userUnit">Unit Pendidikan *</label><select id="userUnit"><option value="">Pilih unit</option><option>KB Khoirul Huda</option><option>MDTA Khoirul Huda</option><option>SMP IT Khoirul Huda</option><option>SMA IT Khoirul Huda</option><option>Pondok Pesantren</option></select></div>
+    </div>
+    <div class="actions"><button class="btn" type="button" id="createUserBtn" onclick="createKHUser()">BUAT AKUN PENGGUNA</button><button class="btn secondary" type="button" onclick="loadKHUsers()">MUAT ULANG DAFTAR</button></div>
+    <div id="newUserResult" class="status"></div>
+    <hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
+    <h3>Daftar Pengguna</h3><div id="usersTable" class="tablewrap">Memuat daftar pengguna...</div>
+    <div class="hint">Kata sandi sementara hanya ditampilkan saat akun dibuat. Minta pengguna menggantinya setelah login pertama.</div>
+  </section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script>
+const UNITS=['KB Khoirul Huda','MDTA Khoirul Huda','SMP IT Khoirul Huda','SMA IT Khoirul Huda','Pondok Pesantren'];
+let santriAktif=[], semuaSantri=[], appConfig={years:[],defaultYear:''}, paymentStatusRows=[]; const $=id=>document.getElementById(id);
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function rupiah(n){return 'Rp '+Number(n||0).toLocaleString('id-ID');}
+
+
+let KH_TOKEN=sessionStorage.getItem('khpay_token')||'';
+function secureRun(){
+ let success=null,failure=null;
+ const runner={
+   withSuccessHandler(fn){success=fn;return proxy;},
+   withFailureHandler(fn){failure=fn;return proxy;}
+ };
+ const proxy=new Proxy(runner,{get(target,prop){
+   if(prop in target)return target[prop];
+   return (...args)=>{
+     if(!KH_TOKEN){if(failure)failure({message:'Silakan login kembali.'});return proxy;}
+     const call=google.script.run
+       .withSuccessHandler(result=>{if(success)success(result);})
+       .withFailureHandler(err=>{if(failure)failure(err);else alert((err&&err.message)||err);});
+     call.apiCall(KH_TOKEN,String(prop),args);
+     return proxy;
+   };
+ }});
+ return proxy;
+}
+function loginKH(email,password){
+ return new Promise((resolve,reject)=>google.script.run.withSuccessHandler(r=>{KH_TOKEN=r.token;sessionStorage.setItem('khpay_token',KH_TOKEN);$('loggedUser').textContent='Login: '+r.user.email+' ('+r.user.role+(r.user.unit?' — '+r.user.unit:'')+')';$('loginGate').style.display='none';$('mainApp').style.display='block';applyRoleUI(r.user);resolve(r);}).withFailureHandler(reject).authLogin(email,password));
+}
+function changePasswordKH(){const oldP=prompt('Masukkan kata sandi saat ini:');if(oldP===null)return;const newP=prompt('Masukkan kata sandi baru (minimal 10 karakter):');if(newP===null)return;const confirmP=prompt('Ulangi kata sandi baru:');if(newP!==confirmP){alert('Ulangan kata sandi tidak sama.');return;}google.script.run.withSuccessHandler(r=>alert(r.message)).withFailureHandler(e=>alert(e.message)).authChangePassword(KH_TOKEN,oldP,newP);}
+function logoutKH(){const t=KH_TOKEN;KH_TOKEN='';sessionStorage.removeItem('khpay_token');google.script.run.authLogout(t);$('mainApp').style.display='none';$('loginGate').style.display='flex';$('loginPassword').value='';}
+document.getElementById('loginForm').addEventListener('submit',async e=>{e.preventDefault();const b=$('loginBtn');b.disabled=true;$('loginMessage').textContent='Memeriksa akun...';try{await loginKH($('loginEmail').value,$('loginPassword').value);$('loginPassword').value='';$('loginMessage').textContent='';loadAppConfig();loadDashboard();}catch(err){$('loginMessage').textContent=err.message||String(err);}finally{b.disabled=false;}});
+
+function showPage(page){
+  ['dashboard','pembayaran','edit','laporan','santri','status','qr','users'].forEach(p=>{
+    const pageEl=$('page'+p[0].toUpperCase()+p.slice(1));
+    const navEl=$('nav'+p[0].toUpperCase()+p.slice(1));
+    if(pageEl) pageEl.classList.toggle('hidden',p!==page);
+    if(navEl) navEl.classList.toggle('active',p===page);
+  });
+  if(page==='dashboard'){loadDashboard();}
+  if(page==='pembayaran'){loadSantriForPayment();}
+  if(page==='edit'){loadEditablePayments();}
+  if(page==='laporan'){loadDashboard();loadReport();}
+  if(page==='santri')loadStudents();
+  if(page==='status'){loadStatusClassOptions();loadPaymentStatus();}
+  if(page==='qr'){loadQrDirectory();}
+  if(page==='users'){loadKHUsers();}
+}
+function applyRoleUI(user){
+  const isRoot=user.role==='Admin Utama';
+  $('navUsers').classList.toggle('hidden',!isRoot);
+  // Peran unit hanya melihat data unitnya; Kepala Unit bersifat pemantauan.
+  if(user.role==='Kepala Unit'){
+    ['navPembayaran','navEdit'].forEach(id=>$(id).classList.add('hidden'));
+    const form=$('studentForm'); if(form) form.classList.add('hidden');
+  }
+  if(user.role==='Bendahara'||user.role==='Kepala Unit'){
+    const form=$('studentForm'); if(form) form.classList.add('hidden');
+  }
+}
+function updateUserRoleFields(){
+  const unitRole=['Kepala Unit','Operator Unit'].includes($('userRole').value);
+  $('userUnitField').classList.toggle('hidden',!unitRole);
+}
+$('userRole')?.addEventListener('change',updateUserRoleFields);
+function loadKHUsers(){
+  $('usersTable').textContent='Memuat daftar pengguna...';
+  secureRun().withSuccessHandler(rows=>{
+    if(!rows.length){$('usersTable').innerHTML='<p class="desc">Belum ada pengguna tambahan.</p>';return;}
+    $('usersTable').innerHTML='<table><thead><tr><th>Nama</th><th>Email</th><th>Peran</th><th>Unit</th><th>Status</th><th>Aksi</th></tr></thead><tbody>'+
+      rows.map(u=>`<tr><td>${esc(u.nama)}</td><td>${esc(u.email)}</td><td>${esc(u.role)}</td><td>${esc(u.unit||'-')}</td><td>${esc(u.status)}</td><td>${u.email.toLowerCase()==='yppakhoirulhuda@gmail.com'?'Admin Utama':`<button class="btn ${u.status==='Aktif'?'danger':'secondary'} small" onclick="changeKHUserStatus('${esc(u.email)}','${u.status==='Aktif'?'Nonaktif':'Aktif'}')">${u.status==='Aktif'?'Nonaktifkan':'Aktifkan'}</button>`}</td></tr>`).join('')+
+      '</tbody></table>';
+  }).withFailureHandler(e=>$('usersTable').textContent='Gagal memuat pengguna: '+e.message).getUsers();
+}
+function createKHUser(){
+  const data={nama:$('userName').value.trim(),email:$('userEmail').value.trim(),role:$('userRole').value,unit:$('userUnit').value};
+  if(!data.nama||!data.email||!data.role){$('newUserResult').textContent='Lengkapi nama, email, dan peran.';return;}
+  if(['Kepala Unit','Operator Unit'].includes(data.role)&&!data.unit){$('newUserResult').textContent='Pilih unit pendidikan.';return;}
+  $('createUserBtn').disabled=true;$('newUserResult').textContent='Membuat akun...';
+  secureRun().withSuccessHandler(r=>{
+    $('newUserResult').innerHTML=`<div style="border:1px solid #d6ad45;background:#fff9e8;border-radius:10px;padding:12px"><b>Akun berhasil dibuat</b><br>Email: ${esc(r.email)}<br>Nama: ${esc(r.nama)}<br>Peran: ${esc(r.role)}<br>${r.unit?'Unit: '+esc(r.unit)+'<br>':''}<b>Kata sandi sementara: ${esc(r.passwordSementara)}</b><br><small>Simpan dan sampaikan secara pribadi kepada pengguna. Kata sandi ini hanya ditampilkan sekarang.</small></div>`;
+    $('userName').value='';$('userEmail').value='';$('userRole').value='';$('userUnit').value='';updateUserRoleFields();loadKHUsers();$('createUserBtn').disabled=false;
+  }).withFailureHandler(e=>{$('newUserResult').textContent='Gagal membuat akun: '+e.message;$('createUserBtn').disabled=false;}).createUser(data);
+  // Tombol dinonaktifkan selama permintaan berjalan dan diaktifkan kembali oleh handler hasil.
+}
+function changeKHUserStatus(email,status){
+  if(!confirm('Ubah status akun '+email+' menjadi '+status+'?'))return;
+  secureRun().withSuccessHandler(r=>{alert(r.message);loadKHUsers();})
+    .withFailureHandler(e=>alert(e.message)).setUserStatus(email,status);
+}
+
+function loadSantriForPayment(){
+  $('santriLoadInfo').textContent='Menghubungkan ke database santri...';
+  secureRun().withSuccessHandler(list=>{
+    santriAktif=Array.isArray(list)?list:[];
+    $('santriOptions').innerHTML=santriAktif.map(s=>
+      `<option value="${esc(s.id)}">${esc(s.nama)} — ${esc(s.unit)} — ${esc(s.kelas)}</option><option value="${esc(s.nama)}">${esc(s.id)} — ${esc(s.unit)} — ${esc(s.kelas)}</option>`
+    ).join('');
+    $('santriLoadInfo').textContent=santriAktif.length
+      ? `${santriAktif.length} data santri berhasil dimuat. Ketik nama atau ID untuk mencari.`
+      : 'Data santri kosong. Periksa sheet "Pembayaran Infak", mulai baris 6, kolom B (ID) dan C (Nama).';
+    $('santriSuggest').classList.add('hidden');
+  }).withFailureHandler(e=>{
+    santriAktif=[];
+    $('santriLoadInfo').textContent='Gagal memuat data santri: '+(e&&e.message?e.message:'Kesalahan tidak diketahui');
+    $('santriSuggest').classList.add('hidden');
+  }).getSantriList();
+}
+function showSantriSuggestions(){
+  const key=$('identitas').value.trim().toLowerCase();
+  const box=$('santriSuggest');
+  if(!key){box.classList.add('hidden');return;}
+  const matches=santriAktif.filter(s=>
+    String(s.id||'').toLowerCase().includes(key) ||
+    String(s.nama||'').toLowerCase().includes(key)
+  ).slice(0,25);
+  if(!matches.length){
+    box.innerHTML='<div style="padding:12px;color:#64748b">Santri tidak ditemukan dalam data yang berhasil dimuat.</div>';
+    box.classList.remove('hidden');return;
+  }
+  box.innerHTML=matches.map((s,i)=>
+    `<button type="button" data-santri-index="${i}"><strong>${esc(s.nama)}</strong><small>${esc(s.id)} · ${esc(s.unit)} · ${esc(s.kelas)}</small></button>`
+  ).join('');
+  box.querySelectorAll('button[data-santri-index]').forEach(btn=>{
+    btn.addEventListener('mousedown',ev=>ev.preventDefault());
+    btn.addEventListener('click',()=>{
+      const s=matches[Number(btn.dataset.santriIndex)];
+      $('identitas').value=s.nama;
+      $('idSantri').value=s.id;$('namaSantri').value=s.nama;
+      $('unit').value=s.unit;$('kelas').value=s.kelas;
+      box.classList.add('hidden');
+    });
+  });
+  box.classList.remove('hidden');
+}
+function findSantri(){
+  const key=$('identitas').value.trim().toLowerCase();
+  const s=santriAktif.find(x=>String(x.id).toLowerCase()===key||String(x.nama).toLowerCase()===key);
+  $('idSantri').value=s?s.id:'';$('namaSantri').value=s?s.nama:'';
+  $('unit').value=s?s.unit:'';$('kelas').value=s?s.kelas:'';
+  showSantriSuggestions();
+}
+function updateJenis(){
+  const sy=$('jenisPembayaran').value==='Pembayaran Syahriyyah';
+  const other=$('jenisPembayaran').value==='Lainnya';
+  $('bulanField').classList.toggle('hidden',!sy);$('bulan').required=sy;if(!sy)$('bulan').value='';
+  $('keteranganField').classList.toggle('hidden',!other);$('keterangan').required=other;if(!other)$('keterangan').value='';
+}
+$('identitas').addEventListener('input',findSantri);$('identitas').addEventListener('change',findSantri);
+$('identitas').addEventListener('focus',showSantriSuggestions);
+$('jenisPembayaran').addEventListener('change',updateJenis);
+$('paymentForm').addEventListener('submit',e=>{
+  e.preventDefault();findSantri();
+  if(!$('idSantri').value){$('paymentStatus').textContent='Pilih ID atau nama santri yang cocok dari saran.';return;}
+  const d={tanggal:$('tanggal').value,identitas:$('identitas').value,jenisPembayaran:$('jenisPembayaran').value,tahunPelajaran:$('tahunPelajaran').value,bulan:$('bulan').value,keterangan:$('keterangan').value,nominal:$('nominal').value,metode:$('metode').value,penerima:$('penerima').value};
+  $('saveBtn').disabled=true;$('paymentStatus').textContent='Menyimpan pembayaran...';
+  secureRun().withSuccessHandler(r=>{
+    $('paymentStatus').textContent=r.jenisPembayaran==='Pembayaran Syahriyyah'
+      ? `${r.message}\n${r.santri} — ${r.bulan}, Tahun Pelajaran ${r.tahunPelajaran}.` + (r.totalBulan===null?'':' Total tercatat bulan ini: '+rupiah(r.totalBulan))
+      : `${r.message}\n${r.santri} — ${r.jenisPembayaran}.`;
+    renderReceipt(d,r);
+  $('paymentForm').reset();['idSantri','namaSantri','unit','kelas'].forEach(id=>$(id).value='');
+    $('tanggal').value=new Date().toISOString().slice(0,10);updateJenis();$('saveBtn').disabled=false;
+    loadSantriForPayment();
+  }).withFailureHandler(err=>{$('paymentStatus').textContent='Gagal menyimpan: '+err.message;$('saveBtn').disabled=false;}).savePayment(d);
+});
+
+
+let lastReceiptFilename='Kwitansi_Pembayaran.pdf';
+let lastReceiptData=null;
+function safeFilePart(value){
+  return String(value||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'')
+    .replace(/[^A-Za-z0-9_-]+/g,'_').replace(/^_+|_+$/g,'').replace(/_+/g,'_').slice(0,70)||'Data';
+}
+function makeReceiptFilename(d,r){
+  const nama=(r&&r.santri)||$('namaSantri')?.value||d.identitas||'Santri';
+  const id=$('idSantri')?.value||(r&&r.idSantri)||'TanpaID';
+  const jenis=d.jenisPembayaran||'Pembayaran';
+  const periode=jenis==='Pembayaran Syahriyyah'
+    ? (d.bulan||'TanpaBulan')
+    : (d.keterangan||'PembayaranLain');
+  return `Kwitansi_${safeFilePart(nama)}_${safeFilePart(id)}_${safeFilePart(jenis)}_${safeFilePart(periode)}.pdf`;
+}
+function loadReceiptPdfLibrary(){
+  if(typeof window.html2pdf==='function') return Promise.resolve(true);
+  const urls=[
+    'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js',
+    'https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js'
+  ];
+  return new Promise(resolve=>{
+    let index=0;
+    const next=()=>{
+      if(typeof window.html2pdf==='function'){resolve(true);return;}
+      if(index>=urls.length){resolve(false);return;}
+      const script=document.createElement('script');
+      script.src=urls[index++];
+      script.onload=()=>resolve(typeof window.html2pdf==='function');
+      script.onerror=next;
+      document.head.appendChild(script);
+    };
+    next();
+  });
+}
+async function downloadReceiptPDF(){
+  const source=$('receiptContent');
+  if(lastReceiptData) lastReceiptFilename=makeReceiptFilename(lastReceiptData.data,lastReceiptData.result);
+  if(!source||!source.innerHTML.trim()){
+    alert('Kwitansi belum tersedia. Simpan pembayaran terlebih dahulu.');
+    return;
+  }
+  const btn=$('downloadReceiptBtn');
+  if(btn){btn.disabled=true;btn.textContent='Menyiapkan PDF...';}
+  let holder=null;
+  try{
+    const loaded=await loadReceiptPdfLibrary();
+    if(!loaded) throw new Error('Komponen PDF gagal dimuat. Periksa koneksi internet lalu muat ulang aplikasi.');
+    holder=document.createElement('div');
+    holder.style.cssText='position:fixed;left:-10000px;top:0;width:720px;background:#fff;z-index:-1;';
+    const clone=source.cloneNode(true);
+    clone.removeAttribute('id');
+    clone.classList.remove('hidden');
+    clone.style.cssText='display:block!important;position:relative!important;width:680px!important;max-width:680px!important;margin:0 auto!important;padding:24px!important;overflow:hidden!important;box-sizing:border-box!important;background:#fff!important;color:#17231b!important;border:1px solid #d6dfd8!important;';
+    holder.appendChild(clone);
+    document.body.appendChild(holder);
+    const images=[...clone.querySelectorAll('img')];
+    await Promise.all(images.map(img=>{
+      if(img.complete&&img.naturalWidth) return Promise.resolve();
+      return new Promise(resolve=>{img.onload=resolve;img.onerror=resolve;setTimeout(resolve,2500);});
+    }));
+    await new Promise(resolve=>setTimeout(resolve,150));
+    await window.html2pdf().set({
+      margin:[8,8,8,8],
+      filename:lastReceiptFilename,
+      image:{type:'jpeg',quality:0.98},
+      html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff',logging:false,scrollX:0,scrollY:0},
+      jsPDF:{unit:'mm',format:'a5',orientation:'portrait'},
+      pagebreak:{mode:['avoid-all','css','legacy']}
+    }).from(clone).save();
+  }catch(error){
+    alert('Gagal mengunduh PDF: '+(error?.message||error));
+  }finally{
+    if(holder) holder.remove();
+    if(btn){btn.disabled=false;btn.textContent='Download PDF';}
+  }
+}
+function renderReceipt(d,r){
+  lastReceiptData={data:{...d},result:{...r}};
+  lastReceiptFilename=makeReceiptFilename(d,r);
+  const nominal=Number(d.nominal)||0;
+  const dateText=d.tanggal?new Date(d.tanggal+'T00:00:00').toLocaleDateString('id-ID',{day:'2-digit',month:'long',year:'numeric'}):'-';
+  const receiptNo=r.nomorKwitansi||r.idTransaksi||r.transactionId||('KH-'+Date.now());
+  const detail=[
+    ['Nama Santri',r.santri||d.identitas],['ID Santri',$('idSantri').value],
+    ['Unit / Kelas',[$('unit').value,$('kelas').value].filter(Boolean).join(' / ')||'-'],
+    ['Jenis Pembayaran',d.jenisPembayaran],['Tahun Pelajaran',d.tahunPelajaran||'-'],
+    ['Bulan',d.jenisPembayaran==='Pembayaran Syahriyyah'?d.bulan:'-'],
+    ['Keterangan',d.keterangan||'-'],['Tanggal Pembayaran',dateText],
+    ['Metode Pembayaran',d.metode||'-'],['Diterima oleh',d.penerima||'-']
+  ];
+  const logoSrc=document.querySelector('.top .logo')?.src||'';
+  const watermark='YAYASAN PONDOK PESANTREN AL-QUR\'AN KHOIRUL - HUDA';
+  const watermarkRows=Array.from({length:9},()=>`<span>${watermark}</span><span>${watermark}</span>`).join('');
+  $('receiptContent').innerHTML=`<div class="receipt-watermark" aria-hidden="true">${watermarkRows}</div>
+    <div class="receipt-body"><div class="receipt-head">
+    ${logoSrc?`<img class="receipt-logo" src="${logoSrc}" alt="Logo Yayasan">`:''}
+    <div style="font-size:12px;font-weight:bold">YAYASAN PONDOK PESANTREN</div>
+    <h2>AL-QUR'AN KHOIRUL HUDA</h2><div style="font-size:11px">Cibadak – Pangalengan – Bandung</div>
+    <h3 style="margin:16px 0 4px">KWITANSI PEMBAYARAN</h3><div style="font-size:11px">No. ${esc(receiptNo)}</div>
+    </div><table class="receipt-table"><tbody>${detail.map(x=>`<tr><td>${esc(x[0])}</td><td><b>${esc(x[1])}</b></td></tr>`).join('')}</tbody></table>
+    <div class="receipt-total">Jumlah Dibayar: ${rupiah(nominal)}</div>
+    <div style="display:flex;justify-content:flex-end;margin-top:32px;text-align:center"><div style="min-width:180px;font-size:12px">Penerima Pembayaran<br><br><br><b>${esc(d.penerima||'-')}</b></div></div>
+    <div class="receipt-foot">Terima kasih. Semoga menjadi amal kebaikan.</div><div class="receipt-validity">Simpan kwitansi ini sebagai bukti pembayaran yang sah.</div></div>`;
+  $('receiptPanel').classList.remove('hidden');
+  $('receiptPanel').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function printReceipt(){document.body.classList.add('receipt-printing');window.print();setTimeout(()=>document.body.classList.remove('receipt-printing'),1000);}
+window.addEventListener('afterprint',()=>document.body.classList.remove('receipt-printing'));
+
+let qrDirectory=[];
+let activeQrScanner=null;
+
+function loadQrDirectory(){
+  $('qrCount').textContent='Memuat database santri...';
+  secureRun().withSuccessHandler(list=>{
+    qrDirectory=list||[];
+    const units=[...new Set(qrDirectory.map(s=>s.unit).filter(Boolean))].sort();
+    $('qrUnit').innerHTML='<option value="">Semua unit</option>'+units.map(u=>`<option value="${esc(u)}">${esc(u)}</option>`).join('');
+    renderQrCards();
+  }).withFailureHandler(e=>$('qrCount').textContent='Gagal memuat database: '+e.message).getStudentDirectory();
+}
+
+function renderQrCards(){
+  const unit=$('qrUnit').value;
+  const status=$('qrStudentStatus').value;
+  const q=$('qrSearch').value.trim().toLowerCase();
+  const rows=qrDirectory.filter(s=>
+    (!unit||s.unit===unit) &&
+    (!status||String(s.status||'Aktif')===status) &&
+    (String(s.id+' '+s.nama+' '+s.unit+' '+s.kelas).toLowerCase().includes(q))
+  );
+  $('qrCount').textContent=`Menampilkan ${rows.length} kartu santri. QR Code dibuat berdasarkan ID santri.`;
+  if(!rows.length){
+    $('qrCards').innerHTML='<p class="desc">Tidak ada data santri yang sesuai filter.</p>';
+    return;
+  }
+  $('qrCards').innerHTML=rows.map((s,i)=>{
+    const qrId='qrStudentCode_'+i;
+    return `<article class="qr-card">
+      <div class="qr-card-info">
+        <div class="qr-card-brand">YAYASAN PONDOK PESANTREN<br>AL-QUR'AN KHOIRUL HUDA</div>
+        <div class="qr-card-name">${esc(s.nama)}</div>
+        <div class="qr-card-meta">ID SANTRI: <b>${esc(s.id)}</b><br>Unit: ${esc(s.unit)}<br>Kelas: ${esc(s.kelas)}<br>Status: ${esc(s.status||'Aktif')}</div>
+      </div>
+      <div class="qr-card-code"><div class="qr-code-box" id="${qrId}"></div><div class="qr-card-foot">SCAN UNTUK IDENTITAS SANTRI</div></div>
+    </article>`;
+  }).join('');
+
+  if(typeof QRCode==='undefined'){
+    $('qrCount').textContent='Library QR belum termuat. Periksa koneksi internet, lalu muat ulang halaman.';
+    return;
+  }
+  rows.forEach((s,i)=>{
+    const node=document.getElementById('qrStudentCode_'+i);
+    if(node) new QRCode(node,{text:'KHOIRULHUDA|'+s.id,width:108,height:108,colorDark:'#10271b',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});
+  });
+}
+
+function printQrCards(){
+  if(!$('qrCards').querySelector('.qr-card')){
+    alert('Muat data santri terlebih dahulu sebelum mencetak.');
+    return;
+  }
+  window.print();
+}
+
+async function openQrScanner(){
+  if(typeof Html5Qrcode==='undefined'){
+    $('scannerPanel').classList.remove('hidden');
+    $('scannerStatus').textContent='Fitur kamera belum termuat. Pastikan koneksi internet tersedia dan muat ulang aplikasi.';
+    return;
+  }
+  $('scannerPanel').classList.remove('hidden');
+  $('scannerStatus').textContent='Meminta izin kamera...';
+  try{
+    activeQrScanner=new Html5Qrcode('qr-reader');
+    await activeQrScanner.start(
+      {facingMode:'environment'},
+      {fps:10,qrbox:{width:230,height:230}},
+      async decodedText=>{
+        const value=String(decodedText||'').trim();
+        const id=value.startsWith('KHOIRULHUDA|')?value.split('|').slice(1).join('|').trim():value;
+        const student=santriAktif.find(s=>s.id.toLowerCase()===id.toLowerCase());
+        if(!student){
+          $('scannerStatus').textContent='ID QR tidak ditemukan atau santri tidak aktif: '+id;
+          return;
+        }
+        $('identitas').value=student.id;
+        findSantri();
+        $('scannerStatus').textContent='Santri ditemukan: '+student.nama;
+        await closeQrScanner();
+      },
+      ()=>{}
+    );
+    $('scannerStatus').textContent='Arahkan kamera ke QR Code kartu santri.';
+  }catch(err){
+    $('scannerStatus').textContent='Kamera tidak dapat dibuka: '+err.message+'. Pastikan izin kamera diberikan dan aplikasi dibuka melalui HTTPS.';
+    activeQrScanner=null;
+  }
+}
+
+async function closeQrScanner(){
+  if(activeQrScanner){
+    try{await activeQrScanner.stop();activeQrScanner.clear();}catch(e){}
+    activeQrScanner=null;
+  }
+  $('scannerPanel').classList.add('hidden');
+}
+
+function fillUnitSelects(){
+  $('studentUnit').innerHTML='<option value="">Pilih unit</option>'+UNITS.map(u=>`<option>${esc(u)}</option>`).join('');
+  $('filterUnit').innerHTML='<option value="">Semua unit</option>'+UNITS.map(u=>`<option>${esc(u)}</option>`).join('');
+  $('statusUnit').innerHTML='<option value="">Semua unit</option>'+UNITS.map(u=>`<option>${esc(u)}</option>`).join('');
+}
+function loadAppConfig(){
+  secureRun().withSuccessHandler(cfg=>{
+    appConfig=cfg||{years:[],defaultYear:''};
+    const opts=(appConfig.years||[]).map(y=>`<option value="${esc(y)}">${esc(y)}</option>`).join('');
+    $('tahunPelajaran').innerHTML=opts;
+    $('filterTahun').innerHTML='<option value="">Semua tahun</option>'+opts;
+    $('statusTahun').innerHTML=opts;
+    $('tahunPelajaran').value=appConfig.defaultYear||'';
+    $('filterTahun').value=appConfig.defaultYear||'';
+    $('statusTahun').value=appConfig.defaultYear||'';
+    loadReportClassOptions();
+  }).withFailureHandler(e=>{$('paymentStatus').textContent='Gagal memuat pilihan tahun: '+e.message;}).getAppConfig();
+}
+function loadReportClassOptions(){
+  secureRun().withSuccessHandler(list=>{
+    semuaSantri=list||[];
+    updateReportClasses();
+  }).getStudentDirectory();
+}
+function updateReportClasses(){
+  const unit=$('filterUnit').value;
+  const classes=[...new Set(semuaSantri.filter(s=>!unit||s.unit===unit).map(s=>s.kelas).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id'));
+  const current=$('filterKelas').value;
+  $('filterKelas').innerHTML='<option value="">Semua kelas</option>'+classes.map(k=>`<option value="${esc(k)}">${esc(k)}</option>`).join('');
+  if(classes.includes(current)) $('filterKelas').value=current;
+}
+$('filterUnit').addEventListener('change',updateReportClasses);
+function loadDashboard(){
+  $('dashTotal').textContent='Memuat...';
+  secureRun().withSuccessHandler(d=>{
+    const total=Number(d.totalPenerimaan||0);
+    const tx=Number(d.totalTransaksi||0);
+    const students=Number(d.totalSantri||0);
+    $('dashTotal').textContent=rupiah(total);
+    $('dashTransactions').textContent=tx.toLocaleString('id-ID');
+    $('dashStudents').textContent=students.toLocaleString('id-ID');
+    $('dashYear').textContent=appConfig.defaultYear||'-';
+    $('dashToday').textContent=rupiah(d.penerimaanHariIni||0);
+    $('dashTodayCount').textContent=Number(d.transaksiHariIni||0).toLocaleString('id-ID');
+    $('dashMonth').textContent=rupiah(d.penerimaanBulanIni||0);
+    $('dashMonthCount').textContent=Number(d.transaksiBulanIni||0).toLocaleString('id-ID');
+    $('dashSyahriyyah').textContent=rupiah(d.syahriyyah||0);
+    $('dashOthers').textContent=rupiah(d.lainnya||0);
+    $('reportCount').textContent=tx.toLocaleString('id-ID');
+    $('reportTotal').textContent=rupiah(total);
+    $('reportRows').textContent=students.toLocaleString('id-ID')+' santri aktif';
+    $('dashUpdated').textContent='Terakhir diperbarui: '+new Date().toLocaleString('id-ID');
+  }).withFailureHandler(e=>{
+    $('dashTotal').textContent='Gagal memuat';
+    $('dashUpdated').textContent='Gagal mengambil ringkasan: '+(e.message||e);
+  }).getDashboardData();
+
+  const year=appConfig.defaultYear||'';
+  secureRun().withSuccessHandler(data=>{
+    const rows=(data&&data.rows)||[];
+    const monthNames=['Juli','Agustus','September','Oktober','November','Desember','Januari','Februari','Maret','April','Mei','Juni'];
+    const totals=monthNames.map(()=>0);
+    const units={};
+    rows.forEach(r=>{
+      const nominal=Number(r.nominal)||0;
+      const month=String(r.bulan||'').trim();
+      let idx=monthNames.findIndex(m=>m.toLowerCase()===month.toLowerCase());
+      if(idx<0&&r.tanggal){
+        const dt=new Date(r.tanggal);
+        if(!isNaN(dt)){const m=dt.getMonth();idx=(m>=6?m-6:m+6);}
+      }
+      if(idx>=0)totals[idx]+=nominal;
+      const unit=String(r.unit||'Tidak diketahui');
+      units[unit]=(units[unit]||0)+nominal;
+    });
+    const max=Math.max(1,...totals);
+    $('dashMonthlyChart').innerHTML=totals.map((v,i)=>`<div class="dash-bar-col" title="${monthNames[i]}: ${rupiah(v)}"><div class="dash-bar" style="height:${Math.max(v?3:1,(v/max)*100)}%"></div><span class="dash-bar-label">${monthNames[i].slice(0,3)}</span></div>`).join('');
+    $('dashChartNote').textContent=rows.length?`Berdasarkan ${rows.length.toLocaleString('id-ID')} transaksi pada tahun pelajaran ${year||'terpilih'}.`:'Belum ada transaksi pada tahun pelajaran ini.';
+    const entries=Object.entries(units).sort((a,b)=>b[1]-a[1]);
+    $('dashUnitSummary').innerHTML=entries.length?entries.map(([u,v])=>`<div class="dash-unit-row"><span>${esc(u)}</span><b>${rupiah(v)}</b></div>`).join(''):'<p class="hint">Belum ada data penerimaan per unit.</p>';
+    $('dashUnitNote').textContent=entries.length?'Akumulasi nominal berdasarkan unit pendidikan.':'Data belum tersedia.';
+  }).withFailureHandler(e=>{
+    $('dashChartNote').textContent='Grafik gagal dimuat: '+(e.message||e);
+    $('dashUnitNote').textContent='Ringkasan unit belum tersedia.';
+  }).getReportData({from:'',to:'',jenis:'',unit:'',kelas:'',bulan:'',tahunPelajaran:year});
+}
+
+function loadReport(){
+  const f={from:$('filterFrom').value,to:$('filterTo').value,jenis:$('filterJenis').value,unit:$('filterUnit').value,kelas:$('filterKelas').value,bulan:$('filterBulan').value,tahunPelajaran:$('filterTahun').value};
+  $('reportTable').textContent='Memuat laporan...';
+  secureRun().withSuccessHandler(d=>{
+    $('reportCount').textContent=Number(d.count||0).toLocaleString('id-ID');
+    $('reportTotal').textContent=rupiah(d.total);
+    if(!d.rows.length){$('reportTable').innerHTML='<p class="desc">Belum ada transaksi untuk filter ini.</p>';return;}
+    $('reportTable').innerHTML='<table id="reportData"><thead><tr><th>Tanggal</th><th>Tahun Pelajaran</th><th>Santri</th><th>Unit / Kelas</th><th>Jenis</th><th>Detail</th><th>Nominal</th><th>Metode</th><th>Penerima</th></tr></thead><tbody>'+
+      d.rows.map(r=>`<tr><td>${esc(r.tanggal||'-')}</td><td>${esc(r.tahunPelajaran)}</td><td>${esc(r.nama)}<br><small>${esc(r.id)}</small></td><td>${esc(r.unit)}<br>${esc(r.kelas)}</td><td>${esc(r.jenis)}</td><td>${esc(r.bulan||r.keterangan)}</td><td>${rupiah(r.nominal)}</td><td>${esc(r.metode)}</td><td>${esc(r.penerima)}</td></tr>`).join('')+'</tbody></table>'
+    filterReportStudentRows();
+  }).withFailureHandler(e=>$('reportTable').textContent='Gagal memuat laporan: '+e.message).getReportData(f);
+}
+
+
+function filterReportStudentRows(){
+  const q=$('reportStudentSearch').value.trim().toLowerCase();
+  const table=$('reportTable').querySelector('tbody');
+  if(!table)return;
+  [...table.querySelectorAll('tr')].forEach(tr=>{
+    tr.style.display=tr.textContent.toLowerCase().includes(q)?'':'none';
+  });
+}
+$('reportStudentSearch').addEventListener('input',filterReportStudentRows);
+
+function runLegacyImport(){
+  const ok = confirm(
+    'Impor pembayaran lama dari kolom Juli-Juni ke Riwayat Pembayaran?\n\n' +
+    'Tanggal dan metode transaksi lama tidak tersedia, sehingga akan diberi keterangan migrasi. ' +
+    'Proses aman dijalankan ulang dan tidak akan menggandakan nominal yang sudah tercatat.'
+  );
+  if(!ok) return;
+
+  const btn=$('importLegacyBtn');
+  btn.disabled=true;
+  $('importLegacyStatus').textContent='Memeriksa database dan mengimpor pembayaran lama...';
+
+  secureRun().withSuccessHandler(r=>{
+    $('importLegacyStatus').textContent =
+      `${r.message}\nTransaksi diimpor: ${r.imported}\nData sudah tercatat: ${r.skipped}\nPerbedaan yang lebih besar di riwayat: ${r.conflicts}\nTotal nominal yang ditambahkan: ${rupiah(r.total)}`;
+    btn.disabled=false;
+    loadReport();
+    loadDashboard();
+  }).withFailureHandler(e=>{
+    $('importLegacyStatus').textContent='Impor gagal: '+e.message;
+    btn.disabled=false;
+  }).importLegacyMonthlyPayments();
+}
+
+function clearReportFilters(){['filterFrom','filterTo','filterJenis','filterUnit','filterKelas','filterBulan'].forEach(id=>$(id).value='');$('filterTahun').value=appConfig.defaultYear||'';updateReportClasses();loadReport();}
+
+function openReportExport(){
+  const panel=$('reportExportPanel');
+  if(!$('reportTable').querySelector('#reportData')){
+    alert('Tampilkan laporan terlebih dahulu sebelum mencetak atau mengunduh PDF.');
+    return;
+  }
+  panel.classList.remove('hidden');
+  $('reportExportStatus').textContent='';
+  panel.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+function closeReportExport(){$('reportExportPanel').classList.add('hidden');}
+function buildReportExportDocument(){
+  const source=$('reportTable').querySelector('#reportData');
+  if(!source) throw new Error('Laporan belum ditampilkan.');
+  const table=source.cloneNode(true);
+  const query=($('reportStudentSearch')?.value||'').trim().toLowerCase();
+  [...table.querySelectorAll('tbody tr')].forEach(tr=>{
+    if(query&&!tr.textContent.toLowerCase().includes(query))tr.remove();
+  });
+  if(!table.querySelector('tbody tr'))throw new Error('Tidak ada baris laporan yang cocok dengan pencarian.');
+  const filters=[
+    ['Tahun Pelajaran',$('filterTahun').selectedOptions[0]?.text||'Semua tahun'],
+    ['Unit',$('filterUnit').value||'Semua unit'],
+    ['Kelas',$('filterKelas').value||'Semua kelas'],
+    ['Bulan',$('filterBulan').value||'Semua bulan'],
+    ['Jenis Pembayaran',$('filterJenis').value||'Semua jenis'],
+    ['Rentang Tanggal',(($('filterFrom').value||'Awal')+' s.d. '+($('filterTo').value||'Sekarang'))]
+  ];
+  const wrap=document.createElement('div');
+  wrap.style.cssText='width:1100px;background:#fff;color:#17212b;padding:28px;font-family:Arial,sans-serif;font-size:11px';
+  const title=document.createElement('h2');
+  title.textContent="YAYASAN PONDOK PESANTREN AL-QUR'AN KHOIRUL HUDA";
+  title.style.cssText='text-align:center;color:#14532d;margin:0 0 5px;font-size:18px';
+  const sub=document.createElement('div');sub.textContent='LAPORAN PEMBAYARAN';sub.style.cssText='text-align:center;margin-bottom:16px;font-weight:bold';
+  const meta=document.createElement('div');meta.style.cssText='display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:14px';
+  filters.forEach(([k,v])=>{const item=document.createElement('div');const b=document.createElement('b');b.textContent=k+': ';item.append(b,document.createTextNode(v));meta.appendChild(item);});
+  const summary=document.createElement('p');summary.textContent='Jumlah transaksi: '+$('reportCount').textContent+'   |   Total penerimaan: '+$('reportTotal').textContent;summary.style.cssText='font-weight:bold;margin:10px 0';
+  table.style.cssText='width:100%;border-collapse:collapse;font-size:10px';
+  table.querySelectorAll('th,td').forEach(cell=>cell.style.cssText='border:1px solid #94a3b8;padding:6px;text-align:left;vertical-align:top');
+  table.querySelectorAll('th').forEach(cell=>cell.style.background='#e8f2eb');
+  wrap.append(title,sub,meta,summary,table);
+  return wrap;
+}
+function printVisibleReport(){
+  try{
+    const content=buildReportExportDocument();
+    const w=window.open('','_blank');
+    if(!w){alert('Izinkan pop-up browser untuk mencetak laporan.');return;}
+    w.document.open();
+    w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Laporan Pembayaran</title><style>@page{size:A4 landscape;margin:12mm}body{margin:0;font-family:Arial,sans-serif}table{page-break-inside:auto}tr{page-break-inside:avoid}thead{display:table-header-group}</style></head><body>'+content.outerHTML+'<script>window.onload=()=>{window.focus();window.print()}<\/script></body></html>');
+    w.document.close();
+    $('reportExportStatus').textContent='Jendela cetak dibuka. Pilih printer atau Save as PDF.';
+  }catch(e){alert(e.message||e);}
+}
+function loadReportPdfLibrary(){
+  if(typeof window.html2pdf==='function')return Promise.resolve(true);
+  return new Promise(resolve=>{
+    const script=document.createElement('script');
+    script.src='https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';
+    script.onload=()=>resolve(typeof window.html2pdf==='function');
+    script.onerror=()=>resolve(false);
+    document.head.appendChild(script);
+  });
+}
+async function downloadVisibleReportPDF(){
+  const btn=document.querySelector('#reportExportPanel button[onclick="downloadVisibleReportPDF()"]');
+  const status=$('reportExportStatus');
+  if(btn)btn.disabled=true;
+  status.textContent='Menyiapkan PDF...';
+  let holder=null;
+  try{
+    const loaded=await loadReportPdfLibrary();
+    if(!loaded)throw new Error('Komponen PDF tidak dapat dimuat. Periksa koneksi internet, lalu coba lagi.');
+    holder=document.createElement('div');
+    holder.style.cssText='position:fixed;left:-20000px;top:0;z-index:-1';
+    holder.appendChild(buildReportExportDocument());
+    document.body.appendChild(holder);
+    const name='Laporan_Pembayaran_Khoirul_Huda_'+new Date().toISOString().slice(0,10)+'.pdf';
+    await window.html2pdf().set({
+      margin:8,filename:name,image:{type:'jpeg',quality:0.96},
+      html2canvas:{scale:1.5,useCORS:true,backgroundColor:'#ffffff',logging:false},
+      jsPDF:{unit:'mm',format:'a4',orientation:'landscape'},
+      pagebreak:{mode:['css','legacy']}
+    }).from(holder.firstChild).save();
+    status.textContent='PDF berhasil diunduh.';
+  }catch(e){status.textContent='Gagal mengunduh PDF: '+(e.message||e);}
+  finally{if(holder)holder.remove();if(btn)btn.disabled=false;}
+}
+
+function printReport(){window.print();}
+
+
+function loadStatusClassOptions(){
+  secureRun().withSuccessHandler(list=>{
+    semuaSantri=list||[];
+    updateStatusClasses();
+  }).getStudentDirectory();
+}
+function updateStatusClasses(){
+  const unit=$('statusUnit').value;
+  const classes=[...new Set(semuaSantri.filter(s=>(!unit||s.unit===unit)&&s.status==='Aktif').map(s=>s.kelas).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id'));
+  const current=$('statusKelas').value;
+  $('statusKelas').innerHTML='<option value="">Semua kelas</option>'+classes.map(k=>`<option value="${esc(k)}">${esc(k)}</option>`).join('');
+  if(classes.includes(current)) $('statusKelas').value=current;
+}
+$('statusUnit').addEventListener('change',updateStatusClasses);
+function loadPaymentStatus(){
+  const filters={tahunPelajaran:$('statusTahun').value,unit:$('statusUnit').value,kelas:$('statusKelas').value,bulan:$('statusBulan').value,jenis:$('statusJenis').value};
+  $('paymentStatusTable').textContent='Menghitung status pembayaran...';
+  secureRun().withSuccessHandler(d=>{
+    paymentStatusRows=d.rows||[];
+    $('statusTotal').textContent=Number(d.totalSantri||0).toLocaleString('id-ID');
+    $('statusPaid').textContent=Number(d.lunas||0).toLocaleString('id-ID');
+    $('statusPartial').textContent=Number(d.belumLunas||0).toLocaleString('id-ID');
+    $('statusUnpaid').textContent=Number(d.belumBayar||0).toLocaleString('id-ID');
+    $('statusAmount').textContent=rupiah(d.totalDibayar);
+    $('statusExplanation').textContent=d.keterangan||'';
+    renderPaymentStatus();
+  }).withFailureHandler(e=>{$('paymentStatusTable').textContent='Gagal menghitung status: '+e.message;}).getPaymentStatusReport(filters);
+}
+function renderPaymentStatus(){
+  const q=$('statusSearch').value.trim().toLowerCase();
+  const statusFilter=$('statusBayar').value;
+  const rows=paymentStatusRows.filter(r=>{
+    const matchText=(r.id+' '+r.nama+' '+r.unit+' '+r.kelas).toLowerCase().includes(q);
+    const sudahBayar=(Number(r.dibayar)||0)>0;
+    const matchStatus=!statusFilter ||
+      (statusFilter==='SUDAH' ? (sudahBayar && r.status!=='GRATIS') :
+       statusFilter==='BELUM' ? r.status==='Belum Bayar' :
+       statusFilter==='GRATIS' ? r.status==='GRATIS' : true);
+    return matchText && matchStatus;
+  });
+
+  const paidCount=rows.filter(r=>r.status==='Lunas'||r.status==='Sudah Bayar').length;
+  const partialCount=rows.filter(r=>r.status==='Belum Lunas').length;
+  const unpaidCount=rows.filter(r=>r.status==='Belum Bayar').length;
+  const freeCount=rows.filter(r=>r.status==='GRATIS').length;
+  $('statusListCaption').textContent=
+    `Menampilkan ${rows.length} santri: ${paidCount} sudah bayar/lunas, ${partialCount} belum lunas, ${unpaidCount} belum bayar, ${freeCount} gratis.`;
+
+  if(!rows.length){
+    $('paymentStatusTable').innerHTML='<p class="desc">Tidak ada nama santri yang sesuai pencarian dan kategori status.</p>';
+    return;
+  }
+
+  $('paymentStatusTable').innerHTML='<table><thead><tr><th>No.</th><th>ID Santri</th><th>Nama Santri</th><th>Unit</th><th>Kelas</th><th>Tarif Syahriyyah</th><th>Jumlah Bulan Dibayar</th><th>Rincian Bulan</th></tr></thead><tbody>'+rows.map((r,i)=>{
+    const monthDetails=(r.rincianBulan||[]).map(m=>{
+      const monthClass=m.status==='Lunas'||m.status==='Sudah Bayar'?'month-chip paid':(m.status==='Belum Lunas'?'month-chip partial':(m.status==='GRATIS'?'month-chip paid':'month-chip'));
+      const amountText=m.nominal>0?`<br>${rupiah(m.nominal)}`:'';
+      return `<div class="${monthClass}"><b>${esc(m.bulan)}</b><br>${esc(m.status)}${amountText}</div>`;
+    }).join('');
+    return `<tr><td>${i+1}</td><td>${esc(r.id)}</td><td>${esc(r.nama)}</td><td>${esc(r.unit)}</td><td>${esc(r.kelas)}</td><td>${rupiah(r.tarif)}</td><td><b>${(r.rincianBulan||[]).filter(m=>m.status==='Lunas'||m.status==='Sudah Bayar').length} / 12 bulan</b></td><td><details class="month-details"><summary>Lihat 12 bulan</summary><div class="month-grid">${monthDetails}</div></details><button type="button" class="btn secondary small" style="margin-top:8px" onclick="printIndividualPaymentStatus('${esc(r.id)}')">Cetak Status</button></td></tr>`;
+  }).join('')+'</tbody></table>';
+}
+
+function printIndividualPaymentStatus(id){
+  const r=paymentStatusRows.find(x=>String(x.id)===String(id));
+  if(!r){alert('Data santri tidak ditemukan. Muat ulang Status Pembayaran.');return;}
+  const year=$('statusTahun').value||appConfig.defaultYear||'-';
+  const tariff=Number(r.tarif)||0;
+  const months=(r.rincianBulan||[]);
+  const paid=months.reduce((sum,m)=>sum+(Number(m.nominalSyahriyyah)||0),0);
+  const billed=tariff*12;
+  const remaining=tariff<=0?0:Math.max(0,billed-paid);
+  const monthRows=months.map(m=>{
+    const amount=Number(m.nominalSyahriyyah)||0;
+    const status=tariff<=0?'GRATIS':(amount>=tariff?'LUNAS':amount>0?'BELUM LUNAS':'BELUM BAYAR');
+    return `<tr><td>${esc(m.bulan)}</td><td>${status}</td><td class="num">${rupiah(amount)}</td><td class="num">${rupiah(Math.max(0,tariff-amount))}</td></tr>`;
+  }).join('');
+  const logo=document.querySelector('.top .logo')?.src||'';
+  const isFree=tariff<=0;
+  const docTitle=(isFree?'KETERANGAN SANTRI GRATIS':(paid>0?'LAPORAN STATUS PEMBAYARAN':'INFORMASI TUNGGAKAN PEMBAYARAN'));
+  const popup=window.open('','_blank','width=900,height=750');
+  if(!popup){alert('Izinkan pop-up pada browser agar dokumen dapat dicetak.');return;}
+  popup.document.open();
+  popup.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${docTitle} - ${esc(r.nama)}</title>
+  <style>
+  *{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#1f2937;margin:28px;font-size:12px}
+  .head{display:flex;align-items:center;gap:16px;border-bottom:4px solid #176b42;padding-bottom:12px}
+  .head img{width:78px;height:78px;object-fit:contain}.head h1{font-size:17px;color:#176b42;margin:0 0 5px}.head p{margin:3px 0}
+  h2{text-align:center;color:#176b42;font-size:16px;margin:22px 0 4px}.sub{text-align:center;margin:0 0 18px;color:#555}
+  table{width:100%;border-collapse:collapse;margin-top:14px}th,td{border:1px solid #cbd5e1;padding:8px;text-align:left}th{background:#edf5ef}
+  .num{text-align:right}.info{display:grid;grid-template-columns:1fr 1fr;gap:8px 20px;margin:16px 0}
+  .summary{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
+  .sum{border:1px solid #cbd5e1;border-radius:6px;padding:10px}.sum b{display:block;color:#176b42;margin-bottom:5px}
+  .note{margin-top:22px;padding:12px;border:1px dashed #94a3b8;border-radius:6px}
+  .sign{display:flex;justify-content:flex-end;margin-top:42px}.sign div{text-align:center;width:220px}
+  @media print{body{margin:12mm}.noprint{display:none}}
+  </style></head><body>
+  <div id="pdfContent">
+  <header class="head">${logo?`<img src="${logo}">`:''}<div><h1>YAYASAN PONDOK PESANTREN AL-QUR'AN KHOIRUL HUDA</h1><p>Cibadak – Pangalengan – Bandung</p><p>Dokumen administrasi pembayaran santri</p></div></header>
+  <h2>${docTitle}</h2><p class="sub">Tahun Pelajaran ${esc(year)}</p>
+  <div class="info">
+  <div><b>ID Santri:</b> ${esc(r.id)}</div><div><b>Nama:</b> ${esc(r.nama)}</div>
+  <div><b>Unit:</b> ${esc(r.unit)}</div><div><b>Kelas:</b> ${esc(r.kelas)}</div>
+  <div><b>Tarif Syahriyyah / bulan:</b> ${rupiah(tariff)}</div><div><b>Status:</b> ${isFree?'GRATIS':esc(r.status)}</div>
+  </div>
+  <table><thead><tr><th>Bulan</th><th>Status</th><th class="num">Sudah Dibayar</th><th class="num">Sisa Tagihan</th></tr></thead><tbody>${monthRows}</tbody></table>
+  <div class="summary"><div class="sum"><b>Total Tagihan 12 Bulan</b>${rupiah(billed)}</div><div class="sum"><b>Total Sudah Dibayar</b>${rupiah(paid)}</div><div class="sum"><b>Sisa Tagihan</b>${rupiah(remaining)}</div></div>
+  <div class="note">${isFree?'Santri mendapatkan pembebasan biaya Syahriyyah. Tidak ada tagihan Syahriyyah untuk periode ini.':(paid>0?'Dokumen ini merupakan laporan status pembayaran berdasarkan data administrasi yayasan, bukan pengganti kwitansi transaksi.':'Berdasarkan data administrasi yayasan, belum tercatat pembayaran Syahriyyah untuk periode yang ditampilkan.')} Harap simpan dokumen ini sebagai informasi administrasi.</div>
+  <div class="sign"><div>Pangalengan, ${new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'})}<br>Petugas Administrasi<br><br><br><b>________________________</b></div></div>
+  </div>
+  <div class="noprint" style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:24px">
+    <button type="button" onclick="window.print()">Cetak Dokumen</button>
+    <button type="button" id="downloadPdfBtn" onclick="downloadStatusPDF()">Download PDF</button>
+    <span id="pdfDownloadStatus" style="flex-basis:100%;text-align:center;color:#64748b;font-size:11px;margin:4px 0"></span>
+  </div>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"><\/script>
+  <script>
+  function downloadStatusPDF(){
+    const btn=document.getElementById('downloadPdfBtn');
+    const status=document.getElementById('pdfDownloadStatus');
+    if(typeof html2pdf==='undefined'){
+      status.textContent='Pustaka PDF belum berhasil dimuat. Periksa koneksi internet lalu muat ulang halaman.';
+      return;
+    }
+    btn.disabled=true;status.textContent='Sedang membuat PDF...';
+    const fileName='Status_Pembayaran_${String(r.id).replace(/[^a-zA-Z0-9_-]/g,'_')}.pdf';
+    const options={
+      margin:[10,10,10,10],
+      filename:fileName,
+      image:{type:'jpeg',quality:0.98},
+      html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff'},
+      jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}
+    };
+    html2pdf().set(options).from(document.getElementById('pdfContent')).save()
+      .then(()=>{status.textContent='PDF berhasil dibuat dan diunduh.';})
+      .catch(err=>{status.textContent='Gagal membuat PDF: '+(err&&err.message?err.message:err);})
+      .finally(()=>{btn.disabled=false;});
+  }
+  <\/script>
+  </body></html>`);
+  popup.document.close();
+  popup.focus();
+}
+
+function resetPaymentStatusFilters(){
+  $('statusTahun').value=appConfig.defaultYear||'';$('statusUnit').value='';$('statusBulan').value='';$('statusJenis').value='Pembayaran Syahriyyah';$('statusSearch').value='';$('statusBayar').value='';updateStatusClasses();loadPaymentStatus();
+}
+function printPaymentStatus(){window.print();}
+
+function loadStudents(){
+  $('studentTable').textContent='Memuat database santri...';
+  secureRun().withSuccessHandler(list=>{
+    semuaSantri=list||[];renderStudents();
+  }).withFailureHandler(e=>$('studentTable').textContent='Gagal memuat data: '+e.message).getStudentDirectory();
+}
+function renderStudents(){
+  const q=$('studentSearch').value.trim().toLowerCase();
+  const rows=semuaSantri.filter(s=>(s.id+' '+s.nama+' '+s.unit+' '+s.kelas).toLowerCase().includes(q));
+  if(!rows.length){$('studentTable').innerHTML='<p class="desc">Belum ada data santri yang cocok.</p>';return;}
+  $('studentTable').innerHTML='<table><thead><tr><th>ID</th><th>Nama</th><th>Unit</th><th>Kelas</th><th>Tarif</th><th>Status</th><th>Aksi</th></tr></thead><tbody>'+
+    rows.map(s=>`<tr><td>${esc(s.id)}</td><td>${esc(s.nama)}</td><td>${esc(s.unit)}</td><td>${esc(s.kelas)}</td><td>${rupiah(s.tarif)}</td><td><span class="pill">${esc(s.status)}</span></td><td><div class="actions"><button class="btn secondary small" onclick="editStudent('${esc(s.id)}')">Edit</button><button class="btn ${s.status==='Aktif'?'danger':'small'} small" onclick="toggleStudent('${esc(s.id)}','${s.status==='Aktif'?'Nonaktif':'Aktif'}')">${s.status==='Aktif'?'Nonaktifkan':'Aktifkan'}</button></div></td></tr>`).join('')+'</tbody></table>';
+}
+function resetStudentForm(){
+  $('studentForm').reset();$('editMode').value='tambah';$('studentId').disabled=false;
+  $('studentTariff').value='0';$('studentSaveBtn').textContent='SIMPAN DATA SANTRI';$('studentStatus').textContent='';
+}
+function editStudent(id){
+  const s=semuaSantri.find(x=>x.id===id);if(!s)return;
+  $('editMode').value='edit';$('studentId').value=s.id;$('studentId').disabled=true;
+  $('studentName').value=s.nama;$('studentUnit').value=s.unit;$('studentClass').value=s.kelas;$('studentTariff').value=s.tarif;
+  $('studentSaveBtn').textContent='SIMPAN PERUBAHAN';$('studentStatus').textContent='Mengubah data ID '+s.id;
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function toggleStudent(id,status){
+  if(!confirm('Ubah status santri '+id+' menjadi '+status+'?'))return;
+  secureRun().withSuccessHandler(r=>{loadStudents();loadSantriForPayment();$('studentStatus').textContent=r.message;})
+    .withFailureHandler(e=>alert(e.message)).setSantriStatus(id,status);
+}
+$('studentForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const d={id:$('studentId').value.trim(),nama:$('studentName').value.trim(),unit:$('studentUnit').value,kelas:$('studentClass').value.trim(),tarif:$('studentTariff').value};
+  const editing=$('editMode').value==='edit';
+  $('studentSaveBtn').disabled=true;
+  const runner=secureRun().withSuccessHandler(r=>{
+    $('studentStatus').textContent=r.message;resetStudentForm();loadStudents();loadSantriForPayment();$('studentSaveBtn').disabled=false;
+  }).withFailureHandler(err=>{$('studentStatus').textContent='Gagal: '+err.message;$('studentSaveBtn').disabled=false;});
+  if(editing)runner.updateSantri(d);else runner.addSantri(d);
+});
+
+
+let editablePayments=[];
+function loadEditablePayments(){
+  const q=$('editSearch').value.trim();
+  const date=$('editDate').value;
+  const type=$('editType').value;
+  $('editList').innerHTML='<p class="hint">Memuat riwayat pembayaran...</p>';
+  secureRun().withSuccessHandler(rows=>{
+    editablePayments=rows||[];
+    const filtered=editablePayments.filter(x=>
+      (!q || (String(x.idSantri)+' '+String(x.namaSantri)).toLowerCase().includes(q.toLowerCase())) &&
+      (!date || x.tanggal===date) &&
+      (!type || x.jenisPembayaran===type)
+    );
+    if(!filtered.length){$('editList').innerHTML='<p class="desc">Tidak ada transaksi yang cocok.</p>';return;}
+    $('editList').innerHTML='<div class="table-wrap"><table><thead><tr><th>Tanggal</th><th>Nama Santri</th><th>Jenis</th><th>Bulan / Keterangan</th><th>Nominal</th><th>Aksi</th></tr></thead><tbody>'+
+      filtered.map(x=>`<tr><td>${esc(x.tanggalTampil||x.tanggal)}</td><td>${esc(x.namaSantri)}<br><small>${esc(x.idSantri)}</small></td><td>${esc(x.jenisPembayaran)}</td><td>${esc(x.bulan||x.keterangan||'-')}</td><td>${rupiah(x.nominal)}</td><td><button class="btn secondary small" onclick="openPaymentEdit(${Number(x.row)})">Edit</button></td></tr>`).join('')+
+      '</tbody></table></div>';
+  }).withFailureHandler(e=>$('editList').innerHTML='<p class="status">Gagal memuat transaksi: '+esc(e.message)+'</p>').getEditablePayments();
+}
+function openPaymentEdit(row){
+  const x=editablePayments.find(a=>Number(a.row)===Number(row));if(!x)return;
+  $('editRow').value=x.row;$('editTanggal').value=x.tanggal||'';
+  $('editIdentitas').value=x.idSantri||x.namaSantri||'';
+  $('editJenis').value=x.jenisPembayaran||'Pembayaran Syahriyyah';
+  $('editTahun').value=x.tahunPelajaran||'';
+  $('editBulan').value=x.bulan||'';
+  $('editNominal').value=x.nominal||'';
+  $('editMetode').value=x.metode||'Tunai';
+  $('editPenerima').value=x.penerima||'';
+  $('editKeterangan').value=x.keterangan||'';
+  updateEditType();
+  $('editFormWrap').classList.remove('hidden');
+  $('editStatus').textContent='Mengedit transaksi baris #'+x.row+'.';
+  $('editFormWrap').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function updateEditType(){
+  const sy=$('editJenis').value==='Pembayaran Syahriyyah';
+  $('editBulanField').classList.toggle('hidden',!sy);
+  $('editKeteranganField').classList.toggle('hidden',sy);
+  $('editBulan').required=sy;
+  $('editKeterangan').required=!sy;
+}
+$('editJenis').addEventListener('change',updateEditType);
+function cancelPaymentEdit(){
+  $('editFormWrap').classList.add('hidden');$('editRow').value='';$('editStatus').textContent='';
+}
+function savePaymentEdit(){
+  const d={
+    row:Number($('editRow').value),tanggal:$('editTanggal').value,
+    identitas:$('editIdentitas').value.trim(),jenisPembayaran:$('editJenis').value,
+    tahunPelajaran:$('editTahun').value.trim(),bulan:$('editBulan').value,
+    nominal:$('editNominal').value,metode:$('editMetode').value,
+    penerima:$('editPenerima').value.trim(),keterangan:$('editKeterangan').value.trim()
+  };
+  if(!d.row||!d.tanggal||!d.identitas||!d.nominal||!d.metode||!d.penerima){
+    $('editStatus').textContent='Lengkapi semua kolom wajib.';return;
+  }
+  if(d.jenisPembayaran==='Pembayaran Syahriyyah'&&!d.bulan){$('editStatus').textContent='Pilih bulan pembayaran.';return;}
+  if(d.jenisPembayaran==='Lainnya'&&!d.keterangan){$('editStatus').textContent='Isi keterangan pembayaran.';return;}
+  if(!confirm('Simpan perubahan transaksi ini? Rekap Syahriyyah akan disesuaikan.'))return;
+  $('editSaveBtn').disabled=true;$('editStatus').textContent='Menyimpan perubahan...';
+  secureRun().withSuccessHandler(r=>{
+    $('editStatus').textContent=r.message;
+    $('editSaveBtn').disabled=false;cancelPaymentEdit();loadEditablePayments();
+  }).withFailureHandler(e=>{
+    $('editStatus').textContent='Gagal menyimpan: '+e.message;$('editSaveBtn').disabled=false;
+  }).updatePayment(d);
+}
+
+$('qrUnit').addEventListener('change',renderQrCards);$('qrStudentStatus').addEventListener('change',renderQrCards);
+fillUnitSelects();$('tanggal').value=new Date().toISOString().slice(0,10);updateJenis();
+</script>
+</body></html>
