@@ -2271,9 +2271,9 @@ function renderPaymentStatus(){
 
   $('paymentStatusTable').innerHTML='<table class="tagihan-table"><thead><tr><th>No.</th><th>ID / Nama Santri</th><th>Unit / Kelas</th><th>Tarif / Bulan</th><th>Total Tagihan</th><th>Terbayar</th><th>Sisa Tagihan</th><th>Status</th><th>Rincian</th></tr></thead><tbody>'+rows.map((r,i)=>{
     const monthDetails=(r.rincianBulan||[]).map(m=>{
-      const monthClass=m.status==='Lunas'||m.status==='Ada Pembayaran'||m.status==='Sudah Bayar'||m.status==='GRATIS'
+      const monthClass=m.status==='Lunas'||m.status==='Ada Pembayaran'||m.status==='Sudah Bayar'||m.status==='GRATIS'||m.status==='Dibayar di Muka'
         ?'month-chip paid'
-        :m.status==='Belum Lunas'?'month-chip partial'
+        :m.status==='Belum Lunas'||m.status==='Pembayaran di Muka (Parsial)'?'month-chip partial'
           :m.status==='Belum Jatuh Tempo'?'month-chip due':'month-chip';
       const amountText=Number(m.nominal)>0?'<br>'+rupiah(m.nominal):'';
       return `<div class="${monthClass}"><b>${esc(m.bulan)}</b><br>${esc(m.status)}${amountText}</div>`;
