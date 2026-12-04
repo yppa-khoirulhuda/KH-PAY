@@ -2300,7 +2300,7 @@ function renderPaymentStatus(){
   const statusFilter=$('statusBayar').value;
   const rows=paymentStatusRows.filter(r=>{
     const matchText=(r.id+' '+r.nama+' '+r.unit+' '+r.kelas).toLowerCase().includes(q);
-    const sudahBayar=(Number(r.dibayar)||0)>0;
+    const sudahBayar=r.status==='Lunas'||r.status==='Sudah Bayar';
     const matchStatus=!statusFilter ||
       (statusFilter==='SUDAH' ? (sudahBayar && r.status!=='GRATIS') :
        statusFilter==='BELUM' ? (r.status==='Belum Bayar'||r.status==='Belum Lunas') :
