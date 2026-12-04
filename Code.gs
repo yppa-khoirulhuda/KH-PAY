@@ -32,7 +32,7 @@ const API_ACTIONS = {
   addSantri: addSantri_, updateSantri: updateSantri_, setSantriStatus: setSantriStatus_,
   savePayment: savePayment_, importLegacyMonthlyPayments: importLegacyMonthlyPayments_,
   getDashboardData: getDashboardData_, getReportData: getReportData_,
-  getPaymentStatusReport: getPaymentStatusReport_, getEditablePayments: getEditablePayments_,
+  getPaymentStatusReport: getPaymentStatusReport_, getStudentUnpaidAcademicYear: getStudentUnpaidAcademicYear_, getEditablePayments: getEditablePayments_,
   updatePayment: updatePayment_
 };
 function getUserSheet_(){
@@ -169,8 +169,8 @@ function apiCall(token,action,args){
   const financeRoles=['Admin Utama','Admin Yayasan','Bendahara'];
   const unitReadRoles=['Kepala Unit','Operator Unit'];
   const unitWriteRoles=['Operator Unit'];
-  const financeActions=['getAppConfig','getSantriList','getStudentDirectory','getDashboardData','getReportData','getPaymentStatusReport','getEditablePayments','savePayment','updatePayment'];
-  const unitActions=['getAppConfig','getSantriList','getStudentDirectory','getDashboardData','getReportData','getPaymentStatusReport','getEditablePayments','addSantri','updateSantri','setSantriStatus','savePayment','updatePayment'];
+  const financeActions=['getAppConfig','getSantriList','getStudentDirectory','getDashboardData','getReportData','getPaymentStatusReport','getStudentUnpaidAcademicYear','getEditablePayments','savePayment','updatePayment'];
+  const unitActions=['getAppConfig','getSantriList','getStudentDirectory','getDashboardData','getReportData','getPaymentStatusReport','getStudentUnpaidAcademicYear','getEditablePayments','addSantri','updateSantri','setSantriStatus','savePayment','updatePayment'];
   if(adminRoles.includes(user.role)) {
     // Admin Yayasan dapat mengelola operasional, tetapi pengelolaan akun hanya Admin Utama.
   } else if(user.role==='Bendahara') {
@@ -196,6 +196,7 @@ function apiCall(token,action,args){
     if(action==='getPaymentStatusReport'){
       args[0]=Object.assign({},args[0]||{},{unit:user.unit});
     }
+    if(action==='getStudentUnpaidAcademicYear') unitCheck_(user,args[0]);
     if(action==='getEditablePayments') return API_ACTIONS[action]().filter(r=>r.unit===user.unit);
     if(action==='addSantri'){
       args[0]=Object.assign({},args[0]||{},{unit:user.unit});
@@ -839,6 +840,133 @@ function getReportData_(filters) {
     count: countUniqueReceipts_(rows)
   };
 }
+
+
+/**
+ * Menentukan tahun pelajaran Syahriyyah yang perlu diprioritaskan untuk seorang santri.
+ * Tahun lama hanya dianggap tunggakan terdeteksi bila ada bukti transaksi Syahriyyah
+ * pada tahun tersebut; tahun aktif selalu diperiksa sebagai pilihan cadangan.
+ * Ini mencegah tahun sebelum santri terdaftar dianggap otomatis menunggak.
+ */
+function getStudentUnpaidAcademicYear_(studentId) {
+  const id = String(studentId || '').trim();
+  if (!id) throw new Error('ID santri wajib tersedia.');
+
+  const student = getAllSantri_().find(s =>
+    String(s.id) === id && String(s.status || '').toLowerCase() === 'aktif'
+  );
+  if (!student) throw new Error('Santri aktif tidak ditemukan.');
+
+  const currentYear = getDefaultAcademicYear_();
+  const currentStart = Number(currentYear.split('/')[0]);
+  const monthNames = Object.keys(MONTH_COLUMNS);
+  const paidByYear = {};
+  const historyByYear = {};
+
+  const ss = getSpreadsheet_();
+  const log = ss.getSheetByName(TRANSACTION_SHEET);
+  const transactions = log && log.getLastRow() >= 2
+    ? log.getRange(2, 1, log.getLastRow() - 1, 14).getValues()
+    : [];
+
+  transactions.forEach(r => {
+    if (String(r[2] || '').trim() !== id) return;
+
+    const monthStored = String(r[6] || '').trim();
+    let type = String(r[10] || '').trim();
+    if (!type) type = MONTH_COLUMNS[monthStored] ? 'Pembayaran Syahriyyah' : 'Lainnya';
+    if (type !== 'Pembayaran Syahriyyah') return;
+
+    const year = String(r[12] || currentYear).trim();
+    if (!/^20\d{2}\/20\d{2}$/.test(year) || Number(year.split('/')[0]) > currentStart) return;
+
+    let month = monthStored;
+    if (!MONTH_COLUMNS[month]) {
+      const dateText = formatDateForClient_(r[1]);
+      if (dateText) {
+        const monthNumber = Number(dateText.slice(5, 7));
+        month = ['', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+          'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'][monthNumber] || '';
+      }
+    }
+    if (!MONTH_COLUMNS[month]) return;
+
+    const amount = Number(r[7]) || 0;
+    if (!paidByYear[year]) {
+      paidByYear[year] = {};
+      monthNames.forEach(m => paidByYear[year][m] = 0);
+    }
+    paidByYear[year][month] += amount;
+    if (amount > 0) historyByYear[year] = true;
+  });
+
+  // Kolom Juli-Juni pada sheet utama menjadi sumber cadangan untuk tahun aktif.
+  if (!paidByYear[currentYear]) {
+    paidByYear[currentYear] = {};
+    monthNames.forEach(m => paidByYear[currentYear][m] = 0);
+  }
+  const source = getSourceSheet_();
+  const legacyAmounts = source.getRange(student.row, MONTH_COLUMNS.Juli, 1, 12).getValues()[0];
+  monthNames.forEach((month, index) => {
+    const legacyAmount = Number(String(legacyAmounts[index] || 0).replace(/[^0-9.-]/g, '')) || 0;
+    const loggedAmount = Number(paidByYear[currentYear][month] || 0);
+    if (legacyAmount > loggedAmount) paidByYear[currentYear][month] = legacyAmount;
+    if (legacyAmount > 0) historyByYear[currentYear] = true;
+  });
+
+  const years = new Set(Object.keys(paidByYear));
+  getAppConfig_().years.forEach(year => {
+    if (Number(String(year).split('/')[0]) <= currentStart) years.add(year);
+  });
+  years.add(currentYear);
+
+  const candidates = [...years]
+    .filter(year => /^20\d{2}\/20\d{2}$/.test(year) && Number(year.split('/')[0]) <= currentStart)
+    .sort((a, b) => Number(a.split('/')[0]) - Number(b.split('/')[0]))
+    .map(year => {
+      const paid = paidByYear[year] || {};
+      const unpaidMonths = student.tarif > 0
+        ? monthNames.filter(month => (Number(paid[month]) || 0) < student.tarif)
+        : [];
+      return {
+        tahunPelajaran: year,
+        bulanBelumLunas: unpaidMonths,
+        adaRiwayat: !!historyByYear[year],
+        jumlahBulanBelumLunas: unpaidMonths.length
+      };
+    })
+    .filter(item =>
+      item.jumlahBulanBelumLunas > 0 &&
+      (item.adaRiwayat || item.tahunPelajaran === currentYear)
+    );
+
+  // Prioritas tunggakan tertua yang dapat dibuktikan; bila tidak ada, gunakan tahun aktif.
+  const selected = candidates[0] || {
+    tahunPelajaran: currentYear,
+    bulanBelumLunas: [],
+    adaRiwayat: false,
+    jumlahBulanBelumLunas: 0
+  };
+
+  return {
+    id: student.id,
+    nama: student.nama,
+    tarif: student.tarif,
+    tahunPelajaran: selected.tahunPelajaran,
+    bulanBelumLunas: selected.bulanBelumLunas,
+    tahunBelumLunas: candidates.map(item => item.tahunPelajaran),
+    jumlahTahunBelumLunas: candidates.length,
+    memakaiTahunAktif: selected.tahunPelajaran === currentYear && !selected.adaRiwayat,
+    keterangan: student.tarif <= 0
+      ? 'Santri tercatat GRATIS; tahun pelajaran aktif digunakan.'
+      : candidates.length > 1
+        ? 'Ada tunggakan pada beberapa tahun. Sistem memprioritaskan tahun paling lama yang terdeteksi.'
+        : candidates.length === 1
+          ? 'Tahun dipilih berdasarkan riwayat Syahriyyah yang masih memiliki bulan belum lunas.'
+          : 'Tidak ditemukan tunggakan lama yang memiliki riwayat transaksi. Tahun pelajaran aktif digunakan.'
+  };
+}
+
 
 
 /**
