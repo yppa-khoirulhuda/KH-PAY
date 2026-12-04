@@ -151,7 +151,7 @@ function getDashboardDataForUnit_(unit){
     totalNonaktif:students.filter(s=>s.status.toLowerCase()!=='aktif').length,
     totalTransaksi:countUniqueReceipts_(rows),totalPenerimaan,
     syahriyyah:rows.filter(r=>String(r[10]||'')==='Pembayaran Syahriyyah').reduce((sum,r)=>sum+(Number(r[7])||0),0),
-    lainnya:rows.filter(r=>String(r[10]||'')==='Lainnya').reduce((sum,r)=>sum+(Number(r[7])||0),0)
+    lainnya:rows.filter(r=>String(r[10]||'')!=='Pembayaran Syahriyyah').reduce((sum,r)=>sum+(Number(r[7])||0),0)
   };
 }
 
@@ -583,7 +583,7 @@ function getStudentPaymentOptions_(studentId) {
     return {
       id: type.id, nama: type.nama, skema: type.skema, tahunPelajaran: year,
       tarif: rate.tarif, sumberTarif: rate.khusus ? rate.status : 'Umum',
-      dibayar: paid, sisa: monthly ? unpaidMonths.length * rate.tarif : remaining,
+      dibayar: paid, sisa: monthly ? monthNames.reduce((sum, month) => sum + Math.max(0, rate.tarif - (Number(paidByMonth[month]) || 0)), 0) : remaining,
       status, gratis: rate.tarif <= 0, dapatDibayar: rate.tarif > 0 && (monthly ? unpaidMonths.length > 0 : remaining > 0),
       rincianBulan: monthly ? monthNames.map(month => ({
         bulan: month, nominalDibayar: paidByMonth[month],
@@ -1459,8 +1459,10 @@ function getPaymentStatusReport_(filters) {
     const monthlyType = isSyahriyyah || selectedTypeMonthly;
     let status = 'Belum Bayar';
     let paidAmount = paidForType;
-    if (isManagedType || isManualOther || isSyahriyyah) {
-      if (selectedTypeRate <= 0 && !isManualOther) {
+    if (isManualOther) {
+      status = paidForType > 0 ? 'Sudah Bayar' : 'Belum Bayar';
+    } else if (isManagedType || isSyahriyyah) {
+      if (selectedTypeRate <= 0) {
         status = 'GRATIS';
       } else if (monthlyType) {
         const checkedMonths = monthFilter ? [monthFilter] : monthNames;
