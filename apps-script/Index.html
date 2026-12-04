@@ -845,7 +845,7 @@
       <div class="field"><label>Unit Pendidikan</label><input id="unit" readonly placeholder="Otomatis terisi"></div>
       <div class="field"><label>Kelas</label><input id="kelas" readonly placeholder="Otomatis terisi"></div>
       <div class="field full"><label for="jenisPembayaran">Jenis Pembayaran *</label><select id="jenisPembayaran" required><option value="">Pilih jenis pembayaran</option><option value="Pembayaran Syahriyyah">Pembayaran Syahriyyah</option><option value="Lainnya">Lainnya</option></select></div>
-      <div class="field" id="tahunPembayaranField"><label for="tahunPelajaran">Tahun Pelajaran</label><input id="tahunPelajaran" type="text" readonly required placeholder="Terisi otomatis"><div class="hint">Terisi otomatis mengikuti tahun pelajaran aktif yayasan. Status pembayaran menyesuaikan riwayat santri pada tahun ini.</div></div>
+      <div class="field" id="tahunPembayaranField"><label for="tahunPelajaran">Tahun Pelajaran *</label><input id="tahunPelajaran" type="text" readonly required placeholder="Otomatis setelah santri dipilih"><div id="tahunPelajaranInfo" class="hint">Pilih santri untuk mencari tahun pelajaran yang masih memiliki tunggakan.</div></div>
       <div class="field full" id="bulanField">
         <label>Pilih Bulan Syahriyyah * <span class="hint" style="display:inline">(bisa pilih beberapa bulan sekaligus)</span></label>
         <input id="bulan" type="hidden">
@@ -1209,7 +1209,7 @@ function showSantriSuggestions(){
       $('unit').value=s.unit;$('kelas').value=s.kelas;
       box.classList.add('hidden');
       $('identitas').setAttribute('aria-expanded','false');
-      if($('jenisPembayaran').value==='Pembayaran Syahriyyah')loadPaymentMonthStatus();
+      loadStudentUnpaidAcademicYear();
     });
   });
   box.classList.remove('hidden');
@@ -1294,6 +1294,36 @@ function togglePaymentMonth(checkbox){
   renderPaymentMonthPicker();
   renderMonthAllocations();
 }
+let studentYearLookupSeq=0;
+function loadStudentUnpaidAcademicYear(){
+  const id=String($('idSantri').value||'').trim();
+  const request=++studentYearLookupSeq;
+  if(!id){
+    $('tahunPelajaran').value='';
+    $('tahunPelajaranInfo').textContent='Pilih santri untuk mencari tahun pelajaran yang masih memiliki tunggakan.';
+    return;
+  }
+  $('tahunPelajaran').value='';
+  $('tahunPelajaranInfo').textContent='Memeriksa riwayat pembayaran dan mencari tahun yang belum lunas...';
+  secureRun().withSuccessHandler(result=>{
+    if(request!==studentYearLookupSeq || id!==String($('idSantri').value||'').trim())return;
+    const year=String(result&&result.tahunPelajaran||'').trim();
+    if(!year){
+      $('tahunPelajaranInfo').textContent='Tahun pelajaran belum dapat ditentukan. Muat ulang halaman atau hubungi admin.';
+      return;
+    }
+    $('tahunPelajaran').value=year;
+    $('tahunPelajaranInfo').textContent=result.keterangan||('Tahun pelajaran dipilih otomatis: '+year+'.');
+    if(result.tahunBelumLunas&&result.tahunBelumLunas.length>1){
+      $('tahunPelajaranInfo').textContent+=' Tahun yang terdeteksi belum lunas: '+result.tahunBelumLunas.join(', ')+'.';
+    }
+    if($('jenisPembayaran').value==='Pembayaran Syahriyyah')loadPaymentMonthStatus();
+  }).withFailureHandler(err=>{
+    if(request!==studentYearLookupSeq)return;
+    $('tahunPelajaran').value='';
+    $('tahunPelajaranInfo').textContent='Gagal menentukan tahun pelajaran: '+(err&&err.message?err.message:err)+'. Coba pilih ulang santri.';
+  }).getStudentUnpaidAcademicYear(id);
+}
 function loadPaymentMonthStatus(){
   const id=String($('idSantri').value||'').trim();
   const year=String($('tahunPelajaran').value||'').trim();
@@ -1368,8 +1398,11 @@ function findSantri(){
   $('unit').value=s?s.unit:'';$('kelas').value=s?s.kelas:'';
   showSantriSuggestions();
   if(s&&String(s.id)!==previousId){
-    loadPaymentMonthStatus();
+    loadStudentUnpaidAcademicYear();
   }else if(!s&&previousId){
+    studentYearLookupSeq++;
+    $('tahunPelajaran').value='';
+    $('tahunPelajaranInfo').textContent='Pilih santri yang sesuai untuk menentukan tahun pelajaran.';
     paymentMonthLookupSeq++;
     clearPaymentMonthState('Pilih santri yang sesuai dari daftar untuk melihat bulan yang masih dapat dibayar.');
   }
