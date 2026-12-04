@@ -415,8 +415,21 @@ function savePaymentType_(data) {
 
     const now = new Date();
     if (editingIndex >= 0) {
+      const oldRow = values[editingIndex];
+      const oldName = String(oldRow[1] || '').trim();
+      const oldScheme = String(oldRow[2] || '').trim();
+      const oldYear = String(oldRow[3] || '').trim();
+      const transactions = getSpreadsheet_().getSheetByName(TRANSACTION_SHEET);
+      const hasHistory = transactions && transactions.getLastRow() >= 2
+        ? transactions.getRange(2, 1, transactions.getLastRow() - 1, 13).getValues().some(r =>
+            String(r[10] || '').trim() === oldName && String(r[12] || '').trim() === oldYear
+          )
+        : false;
+      if (hasHistory && (name !== oldName || scheme !== oldScheme || year !== oldYear)) {
+        throw new Error('Nama, skema, atau tahun jenis pembayaran tidak dapat diubah karena sudah memiliki transaksi. Nonaktifkan jenis lama dan buat jenis baru agar riwayat tetap akurat.');
+      }
       const rowNumber = editingIndex + 2;
-      const created = values[editingIndex][7] || now;
+      const created = oldRow[7] || now;
       master.getRange(rowNumber, 1, 1, 9).setValues([[
         id, name, scheme, year, tariff, String(data.status || 'Aktif'),
         String(data.keterangan || '').trim(), created, now
@@ -1460,6 +1473,7 @@ function getPaymentStatusReport_(filters) {
     let status = 'Belum Bayar';
     let paidAmount = paidForType;
     if (isManualOther) {
+      paidAmount = monthFilter ? paidForTypeMonths : paidForType;
       status = paidForType > 0 ? 'Sudah Bayar' : 'Belum Bayar';
     } else if (isManagedType || isSyahriyyah) {
       if (selectedTypeRate <= 0) {
