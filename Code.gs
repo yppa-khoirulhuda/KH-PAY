@@ -429,9 +429,12 @@ function savePaymentType_(data) {
       const oldYear = String(oldRow[3] || '').trim();
       const transactions = getSpreadsheet_().getSheetByName(TRANSACTION_SHEET);
       const hasHistory = transactions && transactions.getLastRow() >= 2
-        ? transactions.getRange(2, 1, transactions.getLastRow() - 1, 13).getValues().some(r =>
-            String(r[10] || '').trim() === oldName && String(r[12] || '').trim() === oldYear
-          )
+        ? transactions.getRange(2, 1, transactions.getLastRow() - 1, 13).getValues().some(r => {
+            let rowType = String(r[10] || '').trim();
+            const rowMonth = String(r[6] || '').trim();
+            if (!rowType && MONTH_COLUMNS[rowMonth]) rowType = 'Pembayaran Syahriyyah';
+            return rowType === oldName && String(r[12] || '').trim() === oldYear;
+          })
         : false;
       if (hasHistory && (name !== oldName || scheme !== oldScheme || year !== oldYear)) {
         throw new Error('Nama, skema, atau tahun jenis pembayaran tidak dapat diubah karena sudah memiliki transaksi. Nonaktifkan jenis lama dan buat jenis baru agar riwayat tetap akurat.');
