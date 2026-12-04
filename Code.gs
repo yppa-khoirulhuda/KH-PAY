@@ -327,20 +327,28 @@ function ensurePaymentManagementSheets_() {
   }
 
   const currentYear = getDefaultAcademicYear_();
+  const currentStart = Number(currentYear.split('/')[0]);
   const existing = master.getLastRow() >= 2
     ? master.getRange(2, 1, master.getLastRow() - 1, 9).getValues()
     : [];
-  const hasSyahriyyah = existing.some(r =>
-    String(r[1] || '').trim() === 'Pembayaran Syahriyyah' &&
-    String(r[3] || '').trim() === currentYear
-  );
-  if (!hasSyahriyyah) {
-    master.appendRow([
-      'PAY-SYAHRIYYAH-' + currentYear.replace('/', '-'),
-      'Pembayaran Syahriyyah', 'Bulanan', currentYear, 0, 'Aktif',
-      'Tarif mengikuti tarif Syahriyyah pada data santri, kecuali ada penyesuaian khusus.',
-      new Date(), new Date()
-    ]);
+  // Siapkan master Syahriyyah untuk tahun berjalan dan dua tahun sebelumnya,
+  // agar pelunasan tunggakan lama tetap punya master tarif/tahun tersendiri.
+  for (let y = currentStart - 2; y <= currentStart; y++) {
+    const year = y + '/' + (y + 1);
+    const exists = existing.some(r =>
+      String(r[1] || '').trim() === 'Pembayaran Syahriyyah' &&
+      String(r[3] || '').trim() === year
+    );
+    if (!exists) {
+      const row = [
+        'PAY-SYAHRIYYAH-' + year.replace('/', '-'),
+        'Pembayaran Syahriyyah', 'Bulanan', year, 0, 'Aktif',
+        'Tarif mengikuti tarif Syahriyyah pada data santri, kecuali ada penyesuaian khusus.',
+        new Date(), new Date()
+      ];
+      master.appendRow(row);
+      existing.push(row);
+    }
   }
   return {master, rates};
 }
@@ -565,7 +573,10 @@ function getStudentPaymentOptions_(studentId) {
   const options = types.map(type => {
     const year = yearToRead(type);
     const rateType = type.nama === 'Pembayaran Syahriyyah'
-      ? (allTypes.find(t => t.nama === type.nama && t.tahunPelajaran === year) || type)
+      ? (allTypes.find(t => t.nama === type.nama && t.tahunPelajaran === year) || {
+          id: 'PAY-SYAHRIYYAH-' + year.replace('/', '-'), nama: 'Pembayaran Syahriyyah',
+          skema: 'Bulanan', tahunPelajaran: year, tarifUmum: 0, status: 'Aktif'
+        })
       : type;
     const override = overrides.find(r =>
       r.idSantri === student.id && r.idPembayaran === rateType.id && r.tahunPelajaran === year
@@ -792,6 +803,12 @@ function savePayment_(data) {
     const requestedType = masterTypes.find(t => paymentId && t.id === paymentId);
     if (isSyahriyyah) {
       paymentType = masterTypes.find(t => t.nama === jenis && t.tahunPelajaran === tahunPelajaran) || requestedType;
+      if (!paymentType && paymentId === 'PAY-SYAHRIYYAH-' + tahunPelajaran.replace('/', '-')) {
+        paymentType = {
+          id: paymentId, nama: 'Pembayaran Syahriyyah', skema: 'Bulanan',
+          tahunPelajaran, tarifUmum: 0, status: 'Aktif'
+        };
+      }
     } else {
       paymentType = requestedType || masterTypes.find(t => t.nama === jenis && t.tahunPelajaran === tahunPelajaran);
     }
