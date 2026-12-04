@@ -1755,8 +1755,9 @@ function updatePayment_(data) {
     const old = log.getRange(row, 1, 1, 14).getValues()[0];
     const oldId = String(old[2] || '').trim();
     const oldName = String(old[3] || '').trim();
-    const oldType = String(old[10] || 'Pembayaran Syahriyyah').trim();
     const oldMonth = String(old[6] || '').trim();
+    const oldTypeRaw = String(old[10] || '').trim();
+    const oldType = oldTypeRaw || (MONTH_COLUMNS[oldMonth] ? 'Pembayaran Syahriyyah' : 'Lainnya');
     const oldAmount = Number(old[7]) || 0;
     const oldYear = String(old[12] || getDefaultAcademicYear_()).trim();
     const defaultYear = getDefaultAcademicYear_();
@@ -1766,13 +1767,26 @@ function updatePayment_(data) {
     const santri = santriList.find(s => s.id.toLowerCase() === key || s.nama.toLowerCase() === key);
     if (!santri) throw new Error('Santri tidak ditemukan. Gunakan ID atau nama santri yang terdaftar.');
 
-    const masterType = !isLainnya
-      ? readPaymentMasterRows_().find(t => t.nama === jenis && (t.tahunPelajaran === newYear || jenis === 'Pembayaran Syahriyyah'))
+    const allMasterTypes = readPaymentMasterRows_();
+    let masterType = !isLainnya
+      ? allMasterTypes.find(t => t.nama === jenis && t.tahunPelajaran === newYear)
       : null;
-    if (!isLainnya && !masterType && jenis !== 'Pembayaran Syahriyyah') {
-      throw new Error('Jenis pembayaran tidak ditemukan pada master pembayaran.');
+    if (!isLainnya && !masterType && jenis === 'Pembayaran Syahriyyah') {
+      masterType = {
+        id: 'PAY-SYAHRIYYAH-' + newYear.replace('/', '-'),
+        nama: 'Pembayaran Syahriyyah', skema: 'Bulanan',
+        tahunPelajaran: newYear, tarifUmum: 0,
+        status: newYear === defaultYear ? 'Aktif' : 'Nonaktif'
+      };
     }
-    const isMonthly = jenis === 'Pembayaran Syahriyyah' || (!!masterType && masterType.skema === 'Bulanan');
+    if (!isLainnya && !masterType) {
+      throw new Error('Jenis pembayaran tidak ditemukan pada master pembayaran untuk tahun yang dipilih.');
+    }
+    if (!isLainnya && masterType.status !== 'Aktif' &&
+        !(jenis === 'Pembayaran Syahriyyah' && newYear !== defaultYear)) {
+      throw new Error('Jenis pembayaran Nonaktif tidak dapat digunakan untuk transaksi baru atau perubahan kategori.');
+    }
+    const isMonthly = !isLainnya && masterType.skema === 'Bulanan';
     if (isMonthly && !MONTH_COLUMNS[bulan]) throw new Error('Bulan pembayaran tidak valid.');
 
     const source = ss.getSheetByName(SOURCE_SHEET);
