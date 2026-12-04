@@ -654,6 +654,36 @@
     }
 
 
+    /* Reliable student search dropdown */
+    #santriSearchField{position:relative;z-index:40}
+    #santriSuggest{
+      position:absolute;
+      left:0;right:0;top:100%;
+      z-index:120;
+      max-height:300px;
+      overflow-y:auto;
+      margin-top:5px;
+      background:#fff;
+      border:1px solid #cdded1;
+      border-radius:12px;
+      box-shadow:0 14px 32px rgba(16,59,43,.16);
+    }
+    #santriSuggest button{
+      display:block;width:100%;
+      padding:12px 14px;
+      border:0;border-bottom:1px solid #edf2ee;
+      background:#fff;color:#214a34;
+      text-align:left;cursor:pointer;
+    }
+    #santriSuggest button:last-child{border-bottom:0}
+    #santriSuggest button:hover,#santriSuggest button:focus{
+      background:#edf7ef;outline:none;
+    }
+    #santriSuggest button strong{display:block;font-size:13px;font-weight:800}
+    #santriSuggest button small{display:block;margin-top:4px;color:#708077;font-size:11px}
+    #santriSuggest .santri-suggest-message{
+      padding:13px 14px;color:#627268;font-size:12px;line-height:1.5;
+    }
     /* Multi-month payment controls */
     .month-picker{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-top:10px}
     .month-choice{position:relative;min-width:0;border:1px solid #dce7df;border-radius:12px;background:#fff;transition:transform .16s,border-color .16s,box-shadow .16s}
@@ -807,8 +837,8 @@
     <h2>Input Pembayaran</h2><p class="desc">Pilih santri, jenis pembayaran, lalu simpan transaksi.</p>
     <form id="paymentForm"><div class="grid">
       <div class="field"><label for="tanggal">Tanggal Pembayaran *</label><input id="tanggal" type="date" required></div>
-      <div class="field"><label for="identitas">Cari ID atau Nama Santri *</label><input id="identitas" placeholder="Ketik ID atau nama santri..." autocomplete="off" required>
-      <div id="santriSuggest" class="santri-suggest hidden"></div>
+      <div class="field" id="santriSearchField"><label for="identitas">Cari ID atau Nama Santri *</label><input id="identitas" list="santriOptions" placeholder="Ketik ID atau nama santri..." autocomplete="off" aria-autocomplete="list" aria-controls="santriSuggest" required>
+      <div id="santriSuggest" class="santri-suggest hidden" role="listbox" aria-label="Hasil pencarian santri"></div>
       <small id="santriLoadInfo" class="hint">Memuat data santri...</small><datalist id="santriOptions"></datalist><div class="actions" style="margin-top:7px"><button type="button" class="btn secondary small" onclick="openQrScanner()">▦ Scan QR Santri</button></div><div id="scannerPanel" class="scanner-panel hidden"><div id="qr-reader"></div><div class="actions" style="justify-content:center;margin-top:8px"><button type="button" class="btn secondary small" onclick="closeQrScanner()">Tutup Kamera</button></div><div id="scannerStatus" class="hint"></div></div><div class="hint">Hanya santri berstatus Aktif yang dapat dipilih.</div></div>
       <div class="field"><label>ID Santri</label><input id="idSantri" readonly placeholder="Otomatis terisi"></div>
       <div class="field"><label>Nama Santri</label><input id="namaSantri" readonly placeholder="Otomatis terisi"></div>
@@ -1107,37 +1137,68 @@ function changeKHUserStatus(email,status){
     .withFailureHandler(e=>alert(e.message)).setUserStatus(email,status);
 }
 
+let santriLoadRequest=0;
+let santriListLoaded=false;
 function loadSantriForPayment(){
+  const request=++santriLoadRequest;
+  santriListLoaded=false;
   $('santriLoadInfo').textContent='Menghubungkan ke database santri...';
   secureRun().withSuccessHandler(list=>{
-    santriAktif=Array.isArray(list)?list:[];
+    if(request!==santriLoadRequest)return;
+    santriAktif=(Array.isArray(list)?list:[]).map(s=>({
+      row:s.row,
+      id:String(s.id||'').trim(),
+      nama:String(s.nama||'').trim(),
+      unit:String(s.unit||'').trim(),
+      kelas:String(s.kelas||'').trim(),
+      tarif:Number(s.tarif)||0
+    })).filter(s=>s.id&&s.nama);
+    santriListLoaded=true;
+    santriAktif.sort((a,b)=>a.nama.localeCompare(b.nama,'id'));
     $('santriOptions').innerHTML=santriAktif.map(s=>
       `<option value="${esc(s.id)}">${esc(s.nama)} — ${esc(s.unit)} — ${esc(s.kelas)}</option><option value="${esc(s.nama)}">${esc(s.id)} — ${esc(s.unit)} — ${esc(s.kelas)}</option>`
     ).join('');
     $('santriLoadInfo').textContent=santriAktif.length
-      ? `${santriAktif.length} data santri berhasil dimuat. Ketik nama atau ID untuk mencari.`
-      : 'Data santri kosong. Periksa sheet "Pembayaran Infak", mulai baris 6, kolom B (ID) dan C (Nama).';
-    $('santriSuggest').classList.add('hidden');
+      ? `${santriAktif.length} santri aktif berhasil dimuat. Ketik nama atau ID untuk mencari.`
+      : 'Tidak ada santri aktif yang ditemukan. Periksa status santri pada data yayasan.';
+    // Penting: jika petugas telah mulai mengetik ketika daftar masih dimuat,
+    // tampilkan hasil pencarian segera setelah data diterima.
+    showSantriSuggestions();
   }).withFailureHandler(e=>{
+    if(request!==santriLoadRequest)return;
     santriAktif=[];
-    $('santriLoadInfo').textContent='Gagal memuat data santri: '+(e&&e.message?e.message:'Kesalahan tidak diketahui');
-    $('santriSuggest').classList.add('hidden');
+    santriListLoaded=false;
+    $('santriLoadInfo').textContent='Gagal memuat daftar santri: '+(e&&e.message?e.message:'Kesalahan tidak diketahui')+'. Coba buka ulang menu Pembayaran.';
+    $('santriSuggest').innerHTML='<div class="santri-suggest-message">Daftar santri gagal dimuat. Buka ulang menu Pembayaran atau periksa koneksi.</div>';
+    $('santriSuggest').classList.remove('hidden');
   }).getSantriList();
 }
+function normalizeSantriSearch(value){
+  return String(value||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().trim();
+}
 function showSantriSuggestions(){
-  const key=$('identitas').value.trim().toLowerCase();
+  const raw=$('identitas').value.trim();
+  const key=normalizeSantriSearch(raw);
   const box=$('santriSuggest');
+  $('identitas').setAttribute('aria-expanded','false');
   if(!key){box.classList.add('hidden');return;}
-  const matches=santriAktif.filter(s=>
-    String(s.id||'').toLowerCase().includes(key) ||
-    String(s.nama||'').toLowerCase().includes(key)
-  ).slice(0,25);
+  if(!santriListLoaded){
+    box.innerHTML='<div class="santri-suggest-message">Sedang memuat daftar santri...</div>';
+    box.classList.remove('hidden');
+    return;
+  }
+  const matches=santriAktif.filter(s=>{
+    const searchable=normalizeSantriSearch([s.id,s.nama,s.unit,s.kelas].join(' '));
+    return searchable.includes(key);
+  }).slice(0,30);
   if(!matches.length){
-    box.innerHTML='<div style="padding:12px;color:#64748b">Santri tidak ditemukan dalam data yang berhasil dimuat.</div>';
-    box.classList.remove('hidden');return;
+    box.innerHTML='<div class="santri-suggest-message">Tidak ditemukan. Periksa ejaan nama atau coba cari menggunakan ID santri.</div>';
+    box.classList.remove('hidden');
+    $('identitas').setAttribute('aria-expanded','true');
+    return;
   }
   box.innerHTML=matches.map((s,i)=>
-    `<button type="button" data-santri-index="${i}"><strong>${esc(s.nama)}</strong><small>${esc(s.id)} · ${esc(s.unit)} · ${esc(s.kelas)}</small></button>`
+    `<button type="button" role="option" aria-selected="false" data-santri-index="${i}"><strong>${esc(s.nama)}</strong><small>${esc(s.id)} · ${esc(s.unit)} · ${esc(s.kelas)}</small></button>`
   ).join('');
   box.querySelectorAll('button[data-santri-index]').forEach(btn=>{
     btn.addEventListener('mousedown',ev=>ev.preventDefault());
@@ -1147,9 +1208,12 @@ function showSantriSuggestions(){
       $('idSantri').value=s.id;$('namaSantri').value=s.nama;
       $('unit').value=s.unit;$('kelas').value=s.kelas;
       box.classList.add('hidden');
-      loadPaymentMonthStatus();
+      $('identitas').setAttribute('aria-expanded','false');
+      if($('jenisPembayaran').value==='Pembayaran Syahriyyah')loadPaymentMonthStatus();
     });
   });
+  box.classList.remove('hidden');
+  $('identitas').setAttribute('aria-expanded','true');
 }
 function clearPaymentMonthState(message){
   selectedPaymentMonths.clear();
