@@ -1830,9 +1830,7 @@ function makeReceiptFilename(d,r){
   const nama=(r&&r.santri)||$('namaSantri')?.value||d.identitas||'Santri';
   const id=$('idSantri')?.value||(r&&r.idSantri)||'TanpaID';
   const jenis=d.jenisPembayaran||'Pembayaran';
-  const periode=jenis==='Pembayaran Syahriyyah'
-    ? (d.bulan||'TanpaBulan')
-    : (d.keterangan||'PembayaranLain');
+  const periode=d.bulan||d.keterangan||'Pembayaran';
   return `Kwitansi_${safeFilePart(nama)}_${safeFilePart(id)}_${safeFilePart(jenis)}_${safeFilePart(periode)}.pdf`;
 }
 function loadReceiptPdfLibrary(){
@@ -1907,8 +1905,8 @@ function renderReceipt(d,r){
     ['Nama Santri',r.santri||d.identitas],['ID Santri',$('idSantri').value],
     ['Unit / Kelas',[$('unit').value,$('kelas').value].filter(Boolean).join(' / ')||'-'],
     ['Jenis Pembayaran',d.jenisPembayaran],['Tahun Pelajaran',d.tahunPelajaran||'-'],
-    ['Bulan',d.jenisPembayaran==='Pembayaran Syahriyyah'?(d.bulan||'-'):'-'],
-    ...(d.jenisPembayaran==='Pembayaran Syahriyyah'&&Array.isArray(d.rincianBulan)&&d.rincianBulan.length?[['Rincian Pembayaran',d.rincianBulan.map(x=>x.bulan+': '+rupiah(x.nominal)).join(' | ')]]:[]),
+    ['Bulan',d.bulan||'-'],
+    ...(Array.isArray(d.rincianBulan)&&d.rincianBulan.length?[['Rincian Pembayaran',d.rincianBulan.map(x=>x.bulan+': '+rupiah(x.nominal)).join(' | ')]]:[]),
     ...(d.jenisPembayaran==='Lainnya'&&Array.isArray(d.rincianLainnya)&&d.rincianLainnya.length
       ?[['Rincian Jenis Pembayaran',d.rincianLainnya.map(item=>item.jenis+': '+rupiah(item.nominal)).join(' | ')]]
       :[]),
@@ -2051,6 +2049,7 @@ function loadAppConfig(){
     $('statusTahun').value=appConfig.defaultYear||'';
     const dynamicTypes=(appConfig.paymentTypes||[]).map(t=>'<option value="'+esc(t.nama)+'">'+esc(t.nama)+'</option>').join('');
     $('editType').innerHTML=dynamicTypes+'<option value="Lainnya">Lainnya (bebas)</option>';
+    $('editJenis').innerHTML=dynamicTypes+'<option value="Lainnya">Lainnya (bebas)</option>';
     $('filterJenis').innerHTML='<option value="">Semua jenis</option>'+dynamicTypes+'<option value="Lainnya">Lainnya (bebas)</option>';
     $('statusJenis').innerHTML=dynamicTypes+'<option value="Lainnya">Lainnya (bebas)</option><option value="">Semua jenis</option>';
     $('statusJenis').value='Pembayaran Syahriyyah';
@@ -2506,7 +2505,7 @@ function updateEditType(){
   const name=$('editJenis').value;
   const managed=(appConfig.paymentTypes||[]).find(t=>t.nama===name);
   const current=editablePayments.find(x=>Number(x.row)===Number($('editRow').value));
-  const monthly=name==='Pembayaran Syahriyyah'||(managed&&managed.skema==='Bulanan')||!!(current&&current.bulan);
+  const monthly=name==='Pembayaran Syahriyyah'||(managed&&managed.skema==='Bulanan')||!!(current&&current.jenisPembayaran===name&&current.bulan);
   const manual=name==='Lainnya';
   $('editBulanField').classList.toggle('hidden',!monthly);
   $('editKeteranganField').classList.toggle('hidden',!manual);
@@ -2529,7 +2528,9 @@ function savePaymentEdit(){
     $('editStatus').textContent='Lengkapi semua kolom wajib.';return;
   }
   const editTypeConfig=(appConfig.paymentTypes||[]).find(t=>t.nama===d.jenisPembayaran);
-  const editMonthly=d.jenisPembayaran==='Pembayaran Syahriyyah'||(editTypeConfig&&editTypeConfig.skema==='Bulanan');
+  const currentEdit=editablePayments.find(x=>Number(x.row)===Number(d.row));
+  const editMonthly=d.jenisPembayaran==='Pembayaran Syahriyyah'||(editTypeConfig&&editTypeConfig.skema==='Bulanan')||
+    !!(currentEdit&&currentEdit.jenisPembayaran===d.jenisPembayaran&&currentEdit.bulan);
   if(editMonthly&&!d.bulan){$('editStatus').textContent='Pilih bulan pembayaran.';return;}
   if(d.jenisPembayaran==='Lainnya'&&!d.keterangan){$('editStatus').textContent='Isi keterangan pembayaran.';return;}
   if(!confirm('Simpan perubahan transaksi ini? Perubahan akan dicatat pada audit pembayaran.'))return;
