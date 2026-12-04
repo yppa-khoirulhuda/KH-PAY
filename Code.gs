@@ -385,10 +385,9 @@ function readPaymentMasterRows_() {
     }));
 }
 
-function readStudentPaymentRates_() {
-  const sheets = ensurePaymentManagementSheets_();
-  if (sheets.rates.getLastRow() < 2) return [];
-  return sheets.rates.getRange(2, 1, sheets.rates.getLastRow() - 1, 10).getValues()
+function readStudentPaymentRatesFromSheet_(sheet) {
+  if (!sheet || sheet.getLastRow() < 2) return [];
+  return sheet.getRange(2, 1, sheet.getLastRow() - 1, 10).getValues()
     .filter(r => String(r[0] || '').trim())
     .map(r => ({
       id: String(r[0]).trim(), idSantri: String(r[1]).trim(),
@@ -397,6 +396,16 @@ function readStudentPaymentRates_() {
       tarif: Number(r[6]) || 0, statusTarif: String(r[7] || 'Khusus').trim(),
       keterangan: String(r[8] || '').trim()
     }));
+}
+
+function readStudentPaymentRates_() {
+  const sheets = ensurePaymentManagementSheets_();
+  return readStudentPaymentRatesFromSheet_(sheets.rates);
+}
+
+function readStudentPaymentRatesIfExists_() {
+  const sheet = getSpreadsheet_().getSheetByName(STUDENT_RATE_SHEET);
+  return readStudentPaymentRatesFromSheet_(sheet);
 }
 
 function getPaymentManagementData_() {
@@ -420,6 +429,11 @@ function savePaymentType_(data) {
   if (!Number.isFinite(tariff) || tariff < 0) throw new Error('Tarif umum harus nol atau lebih.');
   if (name.toLowerCase() === 'lainnya') throw new Error('Nama "Lainnya" dicadangkan untuk pencatatan rincian bebas.');
   if (name === 'Pembayaran Syahriyyah' && scheme !== 'Bulanan') throw new Error('Pembayaran Syahriyyah harus menggunakan skema Bulanan.');
+  const requestedStatus = String(data.status || 'Aktif').trim();
+  if (!['Aktif', 'Nonaktif'].includes(requestedStatus)) throw new Error('Status jenis pembayaran tidak valid.');
+  if (name === 'Pembayaran Syahriyyah' && requestedStatus !== 'Aktif') {
+    throw new Error('Pembayaran Syahriyyah merupakan kategori inti dan tidak dapat dinonaktifkan.');
+  }
 
   const lock = LockService.getScriptLock();
   lock.waitLock(30000);
@@ -462,7 +476,7 @@ function savePaymentType_(data) {
       const rowNumber = editingIndex + 2;
       const created = oldRow[7] || now;
       master.getRange(rowNumber, 1, 1, 9).setValues([[
-        id, name, scheme, year, tariff, String(data.status || 'Aktif'),
+        id, name, scheme, year, tariff, requestedStatus,
         String(data.keterangan || '').trim(), created, now
       ]]);
       return {ok: true, message: 'Jenis pembayaran berhasil diperbarui.'};
@@ -487,6 +501,9 @@ function setPaymentTypeStatus_(id, status) {
   const values = master.getRange(2, 1, master.getLastRow() - 1, 9).getValues();
   const index = values.findIndex(r => String(r[0]) === id);
   if (index < 0) throw new Error('Jenis pembayaran tidak ditemukan.');
+  if (String(values[index][1] || '').trim() === 'Pembayaran Syahriyyah' && status !== 'Aktif') {
+    throw new Error('Pembayaran Syahriyyah merupakan kategori inti dan tidak dapat dinonaktifkan.');
+  }
   master.getRange(index + 2, 6).setValue(status);
   master.getRange(index + 2, 9).setValue(new Date());
   return {ok: true, message: 'Jenis pembayaran diubah menjadi ' + status + '.'};
@@ -1480,10 +1497,10 @@ function getPaymentStatusReport_(filters) {
   const monthNames = Object.keys(MONTH_COLUMNS);
   const defaultYear = getDefaultAcademicYear_();
   const typeMap = {};
-  readPaymentMasterRows_().forEach(t => {
+  readPaymentMasterRowsIfExists_().forEach(t => {
     if (t.tahunPelajaran === year) typeMap[t.nama] = t;
   });
-  const studentRateRows = readStudentPaymentRates_();
+  const studentRateRows = readStudentPaymentRatesIfExists_();
   const paidByStudent = {};
   students.forEach(st => {
     paidByStudent[st.id] = {byMonth: {}, byTypeMonth: {}, byTypeTotal: {}, allTotal: 0};
