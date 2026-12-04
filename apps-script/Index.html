@@ -548,6 +548,111 @@
       #pageDashboard .dash-unit-row{gap:8px}
     }
 
+
+    /* KH PAY dashboard colour accents v3 */
+    #pageDashboard .dash-quick + .dash-section-title{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      margin:24px 0 13px;
+      padding:12px 15px;
+      color:#12452f;
+      background:linear-gradient(90deg,#e7f3e9 0%,#f4f8f2 72%,#fff9e8 100%);
+      border:1px solid #dce9dd;
+      border-left:5px solid #d6ad45;
+      border-radius:11px;
+      font-size:15px;
+      font-weight:850;
+      letter-spacing:.01em;
+    }
+    #pageDashboard .dash-quick + .dash-section-title:before{
+      content:"";
+      width:9px;height:9px;flex:none;
+      border-radius:3px;
+      background:#d6ad45;
+      box-shadow:0 0 0 4px rgba(214,173,69,.14);
+    }
+    #pageDashboard .dash-kpi{
+      border-width:1px;
+      border-left-width:4px;
+      transition:transform .18s ease,box-shadow .18s ease;
+    }
+    #pageDashboard .dash-kpi:hover{
+      transform:translateY(-3px);
+      box-shadow:0 10px 22px rgba(24,51,38,.09);
+    }
+    /* 1. Total penerimaan — hijau utama */
+    #pageDashboard .dash-kpi:nth-child(1){
+      background:linear-gradient(135deg,#145238 0%,#218653 100%);
+      border-color:#176b42;
+      border-left-color:#d6ad45;
+    }
+    #pageDashboard .dash-kpi:nth-child(1) .k-label{color:#e7f3e9}
+    #pageDashboard .dash-kpi:nth-child(1) .k-value{color:#fff}
+    #pageDashboard .dash-kpi:nth-child(1) .k-note{color:#d2e6d8}
+    /* 2. Jumlah transaksi — biru */
+    #pageDashboard .dash-kpi:nth-child(2){
+      background:linear-gradient(145deg,#eef5ff,#e2edfb);
+      border-color:#d2e1f4;border-left-color:#4d86c6;
+    }
+    #pageDashboard .dash-kpi:nth-child(2) .k-label{color:#486887}
+    #pageDashboard .dash-kpi:nth-child(2) .k-value{color:#225789}
+    #pageDashboard .dash-kpi:nth-child(2) .k-note{color:#66819c}
+    /* 3. Santri aktif — teal */
+    #pageDashboard .dash-kpi:nth-child(3){
+      background:linear-gradient(145deg,#eaf8f5,#dcf1eb);
+      border-color:#cfe9e1;border-left-color:#299b83;
+    }
+    #pageDashboard .dash-kpi:nth-child(3) .k-label{color:#47766a}
+    #pageDashboard .dash-kpi:nth-child(3) .k-value{color:#16735f}
+    #pageDashboard .dash-kpi:nth-child(3) .k-note{color:#648d82}
+    /* 4. Tahun pelajaran — emas */
+    #pageDashboard .dash-kpi:nth-child(4){
+      background:linear-gradient(145deg,#fff9e9,#fff1cf);
+      border-color:#f0e2bb;border-left-color:#d6ad45;
+    }
+    #pageDashboard .dash-kpi:nth-child(4) .k-label{color:#806b3c}
+    #pageDashboard .dash-kpi:nth-child(4) .k-value{color:#795917}
+    #pageDashboard .dash-kpi:nth-child(4) .k-note{color:#9a8555}
+    /* 5. Penerimaan hari ini — jingga */
+    #pageDashboard .dash-kpi:nth-child(5){
+      background:linear-gradient(145deg,#fff3e9,#ffe7d5);
+      border-color:#f2dfce;border-left-color:#df8c45;
+    }
+    #pageDashboard .dash-kpi:nth-child(5) .k-label{color:#916b4a}
+    #pageDashboard .dash-kpi:nth-child(5) .k-value{color:#a95d24}
+    #pageDashboard .dash-kpi:nth-child(5) .k-note{color:#a8805e}
+    /* 6. Penerimaan bulan ini — ungu */
+    #pageDashboard .dash-kpi:nth-child(6){
+      background:linear-gradient(145deg,#f4f0ff,#eae4fb);
+      border-color:#e0d8f3;border-left-color:#8870c5;
+    }
+    #pageDashboard .dash-kpi:nth-child(6) .k-label{color:#6d628c}
+    #pageDashboard .dash-kpi:nth-child(6) .k-value{color:#5d4897}
+    #pageDashboard .dash-kpi:nth-child(6) .k-note{color:#877ba7}
+    /* 7. Syahriyyah — hijau muda */
+    #pageDashboard .dash-kpi:nth-child(7){
+      background:linear-gradient(145deg,#f0f7e9,#e5f0d9);
+      border-color:#dce8cf;border-left-color:#7c9e4d;
+    }
+    #pageDashboard .dash-kpi:nth-child(7) .k-label{color:#657b4f}
+    #pageDashboard .dash-kpi:nth-child(7) .k-value{color:#42672e}
+    #pageDashboard .dash-kpi:nth-child(7) .k-note{color:#81966d}
+    /* 8. Pembayaran lainnya — merah bata lembut */
+    #pageDashboard .dash-kpi:nth-child(8){
+      background:linear-gradient(145deg,#fff1ef,#fbe4e1);
+      border-color:#f0d9d6;border-left-color:#c87569;
+    }
+    #pageDashboard .dash-kpi:nth-child(8) .k-label{color:#8d625d}
+    #pageDashboard .dash-kpi:nth-child(8) .k-value{color:#984b42}
+    #pageDashboard .dash-kpi:nth-child(8) .k-note{color:#a77b75}
+    @media(max-width:700px){
+      #pageDashboard .dash-quick + .dash-section-title{
+        margin:18px 0 10px;padding:10px 12px;font-size:13px;
+      }
+      #pageDashboard .dash-kpi{border-left-width:3px}
+    }
+
   </style>
 </head>
 <body>
