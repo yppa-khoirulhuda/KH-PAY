@@ -2303,7 +2303,7 @@ function renderPaymentStatus(){
     const sudahBayar=(Number(r.dibayar)||0)>0;
     const matchStatus=!statusFilter ||
       (statusFilter==='SUDAH' ? (sudahBayar && r.status!=='GRATIS') :
-       statusFilter==='BELUM' ? r.status==='Belum Bayar' :
+       statusFilter==='BELUM' ? (r.status==='Belum Bayar'||r.status==='Belum Lunas') :
        statusFilter==='GRATIS' ? r.status==='GRATIS' : true);
     return matchText && matchStatus;
   });
