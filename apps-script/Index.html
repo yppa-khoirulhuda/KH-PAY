@@ -2382,6 +2382,7 @@ function resetPaymentStatusFilters(){
   $('statusTahun').value=appConfig.defaultYear||'';
   $('statusUnit').value='';$('statusKelas').value='';$('statusBulan').value='';
   $('statusJenis').value='Pembayaran Syahriyyah';$('statusSearch').value='';$('statusBayar').value='';
+  updateMonitoringStatusOptions();
   updateStatusClasses();loadPaymentStatus();
 }
 function printPaymentStatus(){window.print();}
