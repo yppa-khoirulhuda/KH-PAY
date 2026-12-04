@@ -985,7 +985,7 @@ function getPaymentStatusReport_(filters) {
   const classFilter = String(filters.kelas || '').trim();
 
   const students = getAllSantri_().filter(s =>
-    s.status.toLowerCase() === 'aktif' &&
+    String(s.status || '').toLowerCase() === 'aktif' &&
     (!unitFilter || s.unit === unitFilter) &&
     (!classFilter || s.kelas === classFilter)
   );
@@ -1001,20 +1001,19 @@ function getPaymentStatusReport_(filters) {
   const paidByStudent = {};
   students.forEach(st => {
     paidByStudent[st.id] = {byMonth: {}, otherByMonth: {}, otherTotal: 0, allTotal: 0};
-    monthNames.forEach(m => {
-      paidByStudent[st.id].byMonth[m] = 0;
-      paidByStudent[st.id].otherByMonth[m] = 0;
+    monthNames.forEach(month => {
+      paidByStudent[st.id].byMonth[month] = 0;
+      paidByStudent[st.id].otherByMonth[month] = 0;
     });
   });
 
-  // Kumpulkan semua transaksi setahun penuh agar rincian Juli-Juni
-  // tetap terlihat meskipun filter sedang memilih satu bulan tertentu.
+  // Kumpulkan seluruh transaksi tahun pelajaran agar rincian Juli-Juni tetap tersedia.
   transactions.forEach(r => {
     const id = String(r[2] || '').trim();
     if (!paidByStudent[id]) return;
 
-    let type = String(r[10] || '').trim();
     const monthStored = String(r[6] || '').trim();
+    let type = String(r[10] || '').trim();
     if (!type) type = MONTH_COLUMNS[monthStored] ? 'Pembayaran Syahriyyah' : 'Lainnya';
 
     const rowYear = String(r[12] || defaultYear).trim();
@@ -1036,15 +1035,14 @@ function getPaymentStatusReport_(filters) {
     item.allTotal += amount;
 
     if (type === 'Pembayaran Syahriyyah') {
-      item.byMonth[month] = (item.byMonth[month] || 0) + amount;
+      item.byMonth[month] += amount;
     } else if (type === 'Lainnya') {
-      item.otherByMonth[month] = (item.otherByMonth[month] || 0) + amount;
+      item.otherByMonth[month] += amount;
       item.otherTotal += amount;
     }
   });
 
-  // Untuk tahun database utama, nilai kolom Juli-Juni menjadi sumber cadangan
-  // bila transaksi historis bulan tersebut belum ada di Riwayat Pembayaran.
+  // Untuk tahun database utama, nilai pada kolom Juli-Juni tetap menjadi sumber cadangan.
   if (year === defaultYear && (!jenisFilter || jenisFilter === 'Pembayaran Syahriyyah')) {
     const source = getSourceSheet_();
     students.forEach(st => {
@@ -1061,9 +1059,26 @@ function getPaymentStatusReport_(filters) {
     });
   }
 
+  // Tagihan Syahriyyah hanya dihitung untuk bulan yang sudah jatuh tempo.
+  // Tahun ajaran lampau memiliki 12 bulan jatuh tempo; tahun berjalan dihitung sampai bulan ini.
+  const todayParts = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM').split('-').map(Number);
+  const calendarYear = todayParts[0];
+  const calendarMonth = todayParts[1];
+  const currentAcademicStart = calendarMonth >= 7 ? calendarYear : calendarYear - 1;
+  const selectedAcademicStart = Number(year.split('/')[0]);
+  let dueMonthCount = 0;
+  if (selectedAcademicStart < currentAcademicStart) dueMonthCount = 12;
+  else if (selectedAcademicStart === currentAcademicStart) {
+    dueMonthCount = calendarMonth >= 7 ? calendarMonth - 6 : calendarMonth + 6;
+  }
+  const dueMonths = monthNames.slice(0, dueMonthCount);
+  const isSyahriyyahView = jenisFilter === 'Pembayaran Syahriyyah';
+  const hasBillData = isSyahriyyahView;
+
   const rows = students.map(st => {
     const item = paidByStudent[st.id];
-    const rincianBulan = monthNames.map(month => {
+    const tariff = Math.max(0, Number(st.tarif) || 0);
+    const rincianBulan = monthNames.map((month, index) => {
       const syahriyyahAmount = Number(item.byMonth[month] || 0);
       const otherAmount = Number(item.otherByMonth[month] || 0);
       const amount = jenisFilter === 'Pembayaran Syahriyyah'
@@ -1073,16 +1088,14 @@ function getPaymentStatusReport_(filters) {
           : syahriyyahAmount + otherAmount;
 
       let monthStatus;
-      if (jenisFilter === 'Lainnya') {
-        monthStatus = amount > 0 ? 'Sudah Bayar' : 'Belum Bayar';
-      } else if (Number(st.tarif) <= 0) {
-        monthStatus = 'GRATIS';
-      } else if (jenisFilter === 'Pembayaran Syahriyyah') {
-        monthStatus = syahriyyahAmount >= st.tarif
-          ? 'Lunas'
-          : syahriyyahAmount > 0 ? 'Belum Lunas' : 'Belum Bayar';
+      if (jenisFilter === 'Pembayaran Syahriyyah') {
+        if (tariff <= 0) monthStatus = 'GRATIS';
+        else if (index >= dueMonthCount) monthStatus = 'Belum Jatuh Tempo';
+        else if (syahriyyahAmount >= tariff) monthStatus = 'Lunas';
+        else if (syahriyyahAmount > 0) monthStatus = 'Belum Lunas';
+        else monthStatus = 'Belum Bayar';
       } else {
-        monthStatus = amount > 0 ? 'Sudah Bayar' : 'Belum Bayar';
+        monthStatus = amount > 0 ? 'Ada Pembayaran' : 'Belum Ada Pembayaran';
       }
 
       return {
@@ -1094,54 +1107,98 @@ function getPaymentStatusReport_(filters) {
       };
     });
 
-    const selectedMonths = monthFilter ? [monthFilter] : monthNames;
-    const syahriyyahAmounts = selectedMonths.map(m => Number(item.byMonth[m] || 0));
-    const otherAmounts = selectedMonths.map(m => Number(item.otherByMonth[m] || 0));
-    const syahriyyahPaid = syahriyyahAmounts.reduce((a, b) => a + b, 0);
-    const otherPaid = otherAmounts.reduce((a, b) => a + b, 0);
-    const hasAnySyahriyyah = syahriyyahAmounts.some(v => v > 0);
-    const hasFullMonth = st.tarif > 0
-      ? syahriyyahAmounts.some(v => v >= st.tarif)
-      : hasAnySyahriyyah;
+    const monthsToAssess = monthFilter
+      ? (MONTH_COLUMNS[monthFilter] && dueMonths.includes(monthFilter) ? [monthFilter] : [])
+      : dueMonths;
+    const syahriyyahPaid = monthsToAssess.reduce((sum, month) =>
+      sum + Number(item.byMonth[month] || 0), 0);
+    const otherMonths = monthFilter ? [monthFilter] : monthNames;
+    const otherPaid = otherMonths.reduce((sum, month) =>
+      sum + Number(item.otherByMonth[month] || 0), 0);
 
-    let status = 'Belum Bayar';
-    let paidAmount = 0;
-    if (jenisFilter === 'Pembayaran Syahriyyah') {
+    let status;
+    let paidAmount;
+    let totalTagihan = null;
+    let sisaTagihan = null;
+    let bulanDitagihkan = 0;
+    let bulanLunas = 0;
+
+    if (isSyahriyyahView) {
+      bulanDitagihkan = monthsToAssess.length;
+      totalTagihan = tariff * bulanDitagihkan;
       paidAmount = syahriyyahPaid;
-      if (Number(st.tarif) <= 0) status = 'GRATIS';
-      else if (hasFullMonth) status = 'Lunas';
-      else if (hasAnySyahriyyah) status = 'Belum Lunas';
+      sisaTagihan = Math.max(0, totalTagihan - paidAmount);
+
+      if (tariff <= 0) {
+        status = 'GRATIS';
+        totalTagihan = 0;
+        sisaTagihan = 0;
+      } else if (!bulanDitagihkan) {
+        status = 'Belum Jatuh Tempo';
+      } else {
+        bulanLunas = monthsToAssess.filter(month =>
+          Number(item.byMonth[month] || 0) >= tariff
+        ).length;
+        if (bulanLunas === bulanDitagihkan) status = 'Lunas';
+        else if (paidAmount > 0) status = 'Belum Lunas';
+        else status = 'Belum Bayar';
+      }
     } else if (jenisFilter === 'Lainnya') {
       paidAmount = otherPaid;
-      status = paidAmount > 0 ? 'Sudah Bayar' : 'Belum Bayar';
+      status = paidAmount > 0 ? 'Ada Pembayaran' : 'Belum Ada Pembayaran';
     } else {
-      paidAmount = monthFilter ? syahriyyahPaid + otherPaid : item.allTotal;
-      status = paidAmount > 0 ? 'Sudah Bayar' : 'Belum Bayar';
+      const allPaid = monthFilter
+        ? syahriyyahPaid + otherPaid
+        : Number(item.allTotal) || 0;
+      paidAmount = allPaid;
+      status = paidAmount > 0 ? 'Ada Pembayaran' : 'Belum Ada Pembayaran';
     }
 
     return {
       id: st.id, nama: st.nama, unit: st.unit, kelas: st.kelas,
-      tarif: st.tarif, dibayar: paidAmount, status, rincianBulan
+      tarif: isSyahriyyahView ? tariff : null,
+      totalTagihan,
+      dibayar: paidAmount,
+      sisaTagihan,
+      bulanDitagihkan,
+      bulanLunas,
+      status,
+      rincianBulan
     };
   });
+
+  const countByStatus = status => rows.filter(row => row.status === status).length;
+  const totalTagihan = hasBillData
+    ? rows.reduce((sum, row) => sum + (Number(row.totalTagihan) || 0), 0)
+    : null;
+  const totalSisaTagihan = hasBillData
+    ? rows.reduce((sum, row) => sum + (Number(row.sisaTagihan) || 0), 0)
+    : null;
 
   return {
     rows,
     totalSantri: rows.length,
-    lunas: rows.filter(r => r.status === 'Lunas' || r.status === 'Sudah Bayar').length,
-    belumLunas: rows.filter(r => r.status === 'Belum Lunas').length,
-    belumBayar: rows.filter(r => r.status === 'Belum Bayar').length,
-    gratis: rows.filter(r => r.status === 'GRATIS').length,
-    totalDibayar: rows.reduce((sum, r) => sum + r.dibayar, 0),
+    lunas: countByStatus('Lunas'),
+    belumLunas: countByStatus('Belum Lunas'),
+    belumBayar: countByStatus('Belum Bayar'),
+    gratis: countByStatus('GRATIS'),
+    belumJatuhTempo: countByStatus('Belum Jatuh Tempo'),
+    adaPembayaran: countByStatus('Ada Pembayaran'),
+    totalTagihan,
+    totalDibayar: rows.reduce((sum, row) => sum + (Number(row.dibayar) || 0), 0),
+    totalSisaTagihan,
+    hasBillData,
+    dueMonthCount,
     mode: jenisFilter || 'Semua jenis',
-    keterangan: jenisFilter === 'Pembayaran Syahriyyah'
+    keterangan: isSyahriyyahView
       ? (monthFilter
-        ? 'Status utama mengikuti bulan yang dipilih. Buka Rincian Bulan pada setiap santri untuk melihat status Juli–Juni.'
-        : 'Status utama menunjukkan kondisi tahun pelajaran. Buka Rincian Bulan pada setiap santri untuk melihat status Juli–Juni.')
-      : 'Daftar nama dapat disaring menurut status. Rincian Bulan menunjukkan bulan yang sudah dan belum memiliki pembayaran sesuai jenis yang dipilih.'
+        ? (dueMonths.includes(monthFilter)
+          ? 'Status dan sisa tagihan dihitung untuk bulan yang dipilih. Rincian Juli-Juni tetap ditampilkan; bulan berikutnya yang belum jatuh tempo tidak dihitung sebagai tunggakan.'
+          : 'Bulan yang dipilih belum jatuh tempo pada tahun pelajaran ini. Rincian Juli-Juni tetap ditampilkan.')
+        : 'Lunas berarti semua bulan Syahriyyah yang sudah jatuh tempo telah lunas. Bulan setelah periode berjalan ditandai Belum Jatuh Tempo dan tidak dihitung sebagai tunggakan.')
+      : 'Untuk Lainnya atau Semua Jenis, sistem menampilkan penerimaan yang tercatat. Total tagihan dan sisa belum dihitung karena setiap rincian biaya bebas belum memiliki tarif baku per santri.'
   };
 }
-
 function formatDateForClient_(value) {
   if (value instanceof Date && !isNaN(value)) {
     return Utilities.formatDate(value, Session.getScriptTimeZone(), 'yyyy-MM-dd');
