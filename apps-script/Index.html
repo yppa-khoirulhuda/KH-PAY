@@ -1014,7 +1014,7 @@
     <p class="desc">Atur jenis tagihan dan tarif umum yang berlaku untuk seluruh santri aktif. Tarif khusus atau GRATIS dapat diberikan kepada santri tertentu tanpa mengubah tarif santri lainnya.</p>
     <div class="management-section">
       <h3>1. Master Jenis Pembayaran</h3>
-      <p class="hint">Tarif umum otomatis berlaku ke semua santri aktif yang tidak memiliki penyesuaian tarif. Gunakan skema Bulanan untuk tagihan rutin seperti Syahriyyah, atau Sekali Bayar untuk ujian, raport, seragam, dan sejenisnya.</p>
+      <p class="hint">Tarif umum otomatis berlaku ke semua santri aktif yang tidak memiliki penyesuaian tarif. Gunakan skema Bulanan untuk tagihan rutin seperti Syahriyyah, atau Sekali Bayar untuk ujian, raport, seragam, dan sejenisnya. Untuk menjaga riwayat keuangan, tarif umum dikunci setelah kategori memiliki transaksi; atur tarif sebelum mulai menerima pembayaran.</p>
       <form id="paymentTypeForm">
         <input type="hidden" id="paymentTypeId">
         <div class="grid">
@@ -1035,7 +1035,7 @@
     </div>
     <div class="management-section">
       <h3>2. Penyesuaian Tarif Santri</h3>
-      <p class="hint">Isi penyesuaian untuk santri yang tarifnya berbeda. Pilih GRATIS untuk membebaskan tagihan. Jika penyesuaian dihapus, tarif santri kembali mengikuti tarif umum.</p>
+      <p class="hint">Pilih satu atau beberapa santri untuk diberi tarif khusus atau GRATIS. Penyesuaian tarif dikunci setelah santri memiliki transaksi pada kategori dan tahun tersebut, agar pembayaran yang sudah tercatat tidak berubah secara retroaktif.</p>
       <form id="studentPaymentRateForm">
         <input type="hidden" id="studentPaymentRateId">
         <div class="grid">
