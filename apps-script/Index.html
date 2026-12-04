@@ -52,6 +52,26 @@
     .month-chip.paid{background:#e6f4ea;color:#176b42}.month-chip.partial{background:#fff3d8;color:#8a5a00}
     .status-tools{display:grid;grid-template-columns:minmax(180px,1fr) minmax(180px,240px);gap:10px;align-items:end;margin:12px 0}
     .list-caption{font-size:13px;color:var(--muted);margin:8px 0}
+
+    #pageStatus .monitoring-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
+    #pageStatus .monitoring-kpis .stat{min-width:0}
+    #pageStatus .monitoring-kpis .stat strong{font-size:clamp(17px,1.8vw,22px);overflow-wrap:anywhere}
+    #pageStatus .month-chip.due{background:#f0f3f1;color:#65746a}
+    #pageStatus .tagihan-table td:nth-child(5),
+    #pageStatus .tagihan-table td:nth-child(6),
+    #pageStatus .tagihan-table td:nth-child(7){white-space:nowrap;text-align:right}
+    #pageStatus .tagihan-table th:nth-child(5),
+    #pageStatus .tagihan-table th:nth-child(6),
+    #pageStatus .tagihan-table th:nth-child(7){text-align:right}
+    #pageStatus .status-pill{display:inline-block;padding:5px 9px;border-radius:30px;font-size:11px;font-weight:750;white-space:nowrap}
+    #pageStatus .status-pill.paid{background:#e6f4ea;color:#176b42}
+    #pageStatus .status-pill.partial{background:#fff3d8;color:#8a5a00}
+    #pageStatus .status-pill.unpaid{background:#fbe9e8;color:#a33b32}
+    #pageStatus .status-pill.free{background:#eaf2ec;color:#176b42}
+    #pageStatus .status-pill.due{background:#f0f3f1;color:#65746a}
+    @media(max-width:900px){#pageStatus .monitoring-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+    @media(max-width:560px){#pageStatus .monitoring-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
     .receipt-actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
     .receipt-paper{position:relative;isolation:isolate;overflow:hidden;background:#fff;color:#17231b;border:1px solid #d6dfd8;border-radius:12px;padding:24px;max-width:680px;margin:18px auto}
     .receipt-watermark{position:absolute;inset:-12%;z-index:0;display:grid;grid-template-columns:1fr 1fr;align-content:space-around;justify-items:center;transform:rotate(-27deg);pointer-events:none;user-select:none}
@@ -893,9 +913,9 @@
     <button id="navDashboard" class="active" onclick="showPage('dashboard')">▦ Dashboard</button>
     <button id="navPembayaran" onclick="showPage('pembayaran')">▣ Pembayaran</button>
     <button id="navEdit" onclick="showPage('edit')">✎ Edit Pembayaran</button>
-    <button id="navLaporan" onclick="showPage('laporan')">▤ Laporan</button>
+    <button id="navLaporan" onclick="showPage('laporan')">▤ Laporan Transaksi</button>
     <button id="navSantri" onclick="showPage('santri')">♙ Data Santri</button>
-    <button id="navStatus" onclick="showPage('status')">◉ Status Pembayaran</button>
+    <button id="navStatus" onclick="showPage('status')">◉ Monitoring Tagihan</button>
     <button id="navQr" onclick="showPage('qr')">▦ QR Santri</button>
     <button id="navUsers" class="hidden" onclick="showPage('users')">♙ Manajemen Pengguna</button>
   </nav>
@@ -906,9 +926,9 @@
     <div class="dash-section-title">Menu Cepat</div>
     <div class="dash-quick">
       <button type="button" onclick="showPage('pembayaran')"><span class="dash-icon">＋</span><span>Pembayaran</span></button>
-      <button type="button" onclick="showPage('laporan')"><span class="dash-icon">▤</span><span>Laporan</span></button>
+      <button type="button" onclick="showPage('laporan')"><span class="dash-icon">▤</span><span>Laporan Transaksi</span></button>
       <button type="button" onclick="showPage('santri')"><span class="dash-icon">♙</span><span>Data Santri</span></button>
-      <button type="button" onclick="showPage('status')"><span class="dash-icon">◉</span><span>Status Bayar</span></button>
+      <button type="button" onclick="showPage('status')"><span class="dash-icon">◉</span><span>Monitoring Tagihan</span></button>
       <button type="button" onclick="showPage('qr')"><span class="dash-icon">▦</span><span>QR Santri</span></button>
       <button type="button" onclick="showPage('edit')"><span class="dash-icon">✎</span><span>Edit Bayar</span></button>
     </div>
@@ -1011,7 +1031,7 @@
   </section>
 
   <section id="pageLaporan" class="panel hidden">
-    <h2>Laporan Pembayaran</h2><p class="desc">Lihat transaksi berdasarkan periode, jenis pembayaran, dan unit pendidikan.</p>
+    <h2>Laporan Transaksi</h2><p class="desc">Telusuri uang yang sudah diterima yayasan berdasarkan tanggal, nomor kwitansi, santri, jenis pembayaran, dan unit pendidikan.</p>
     <div class="filters">
       <div class="field"><label for="filterTahun">Tahun Pelajaran</label><select id="filterTahun"><option value="">Semua tahun</option></select></div>
       <div class="field"><label for="filterUnit">Unit pendidikan</label><select id="filterUnit"><option value="">Semua unit</option></select></div>
@@ -1042,23 +1062,25 @@
 
 
   <section id="pageStatus" class="panel hidden">
-    <h2>Status Pembayaran Santri</h2>
-    <p class="desc">Pantau santri yang sudah membayar, belum lunas, atau belum membayar berdasarkan filter.</p>
+    <h2>Monitoring Tagihan Santri</h2>
+    <p class="desc">Pantau kewajiban Syahriyyah per santri: total tagihan yang sudah jatuh tempo, pembayaran yang diterima, sisa tagihan, dan rincian bulan.</p>
     <div class="filters">
       <div class="field"><label for="statusTahun">Tahun Pelajaran</label><select id="statusTahun"><option value="">Memuat tahun...</option></select></div>
       <div class="field"><label for="statusUnit">Unit Pendidikan</label><select id="statusUnit"><option value="">Semua unit</option></select></div>
       <div class="field"><label for="statusKelas">Kelas</label><select id="statusKelas"><option value="">Semua kelas</option></select></div>
       <div class="field"><label for="statusBulan">Bulan</label><select id="statusBulan"><option value="">Semua bulan</option><option>Juli</option><option>Agustus</option><option>September</option><option>Oktober</option><option>November</option><option>Desember</option><option>Januari</option><option>Februari</option><option>Maret</option><option>April</option><option>Mei</option><option>Juni</option></select></div>
       <div class="field"><label for="statusJenis">Jenis Pembayaran</label><select id="statusJenis"><option value="Pembayaran Syahriyyah">Pembayaran Syahriyyah</option><option value="Lainnya">Lainnya</option><option value="">Semua jenis</option></select></div>
-      <div class="field"><label for="statusBayar">Status Pembayaran</label><select id="statusBayar"><option value="">Semua Status</option><option value="SUDAH">Sudah Bayar</option><option value="BELUM">Belum Bayar</option><option value="GRATIS">Gratis</option></select></div>
+      <div class="field"><label for="statusBayar">Status Tagihan</label><select id="statusBayar"><option value="">Semua Status</option><option value="LUNAS">Lunas</option><option value="PARTIAL">Belum Lunas</option><option value="UNPAID">Belum Bayar</option><option value="NOT_DUE">Belum Jatuh Tempo</option><option value="GRATIS">Gratis</option><option value="HAS_TX">Ada Pembayaran</option><option value="NO_TX">Belum Ada Pembayaran</option></select></div>
     </div>
     <div class="actions"><button class="btn" onclick="loadPaymentStatus()">Tampilkan Status</button><button class="btn secondary" onclick="resetPaymentStatusFilters()">Reset Filter</button><button class="btn secondary" onclick="printPaymentStatus()">Cetak</button></div>
-    <div class="cards">
+    <div class="cards monitoring-kpis">
       <div class="stat"><span>Total Santri Aktif</span><strong id="statusTotal">0</strong></div>
-      <div class="stat"><span>Lunas / Sudah Bayar</span><strong id="statusPaid">0</strong></div>
-      <div class="stat"><span>Belum Lunas</span><strong id="statusPartial">0</strong></div>
-      <div class="stat"><span>Belum Bayar</span><strong id="statusUnpaid">0</strong></div>
-      <div class="stat"><span>Total Nominal Tercatat</span><strong id="statusAmount">Rp 0</strong></div>
+      <div class="stat" id="statusPaidCard"><span id="statusPaidLabel">Lunas</span><strong id="statusPaid">0</strong></div>
+      <div class="stat" id="statusPartialCard"><span>Belum Lunas</span><strong id="statusPartial">0</strong></div>
+      <div class="stat" id="statusUnpaidCard"><span>Belum Bayar</span><strong id="statusUnpaid">0</strong></div>
+      <div class="stat" id="statusBilledCard"><span id="statusBilledLabel">Total Tagihan Jatuh Tempo</span><strong id="statusBilled">Rp 0</strong></div>
+      <div class="stat"><span id="statusAmountLabel">Sudah Terbayar</span><strong id="statusAmount">Rp 0</strong></div>
+      <div class="stat" id="statusRemainingCard"><span id="statusRemainingLabel">Sisa Tagihan</span><strong id="statusRemaining">Rp 0</strong></div>
     </div>
     <p id="statusExplanation" class="hint"></p>
     <div class="status-tools">
