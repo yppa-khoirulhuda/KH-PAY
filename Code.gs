@@ -573,8 +573,8 @@ function getStudentPaymentOptions_(studentId) {
     const rate = override
       ? {tarif: override.tarif, status: override.statusTarif, khusus: true}
       : {
-          tarif: type.nama === 'Pembayaran Syahriyyah' && Number(type.tarifUmum) === 0
-            ? Number(student.tarif) || 0 : Number(type.tarifUmum) || 0,
+          tarif: rateType.nama === 'Pembayaran Syahriyyah' && Number(rateType.tarifUmum) === 0
+            ? Number(student.tarif) || 0 : Number(rateType.tarifUmum) || 0,
           status: 'Umum', khusus: false
         };
     const paidByMonth = {};
@@ -796,7 +796,7 @@ function savePayment_(data) {
       paymentType = requestedType || masterTypes.find(t => t.nama === jenis && t.tahunPelajaran === tahunPelajaran);
     }
     if (!paymentType || paymentType.nama !== jenis) throw new Error('Jenis pembayaran tidak ditemukan. Muat ulang daftar jenis pembayaran.');
-    if (paymentType.status !== 'Aktif') throw new Error('Jenis pembayaran ini sudah dinonaktifkan.');
+    if (paymentType.status !== 'Aktif' && !isSyahriyyah) throw new Error('Jenis pembayaran ini sudah dinonaktifkan.');
     if (paymentType.tahunPelajaran !== tahunPelajaran) throw new Error('Tahun pelajaran tidak sesuai dengan jenis pembayaran yang dipilih.');
   }
 
