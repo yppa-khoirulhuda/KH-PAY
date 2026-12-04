@@ -404,8 +404,8 @@ function getOrCreateOtherPaymentSheet_(ss, log) {
     }
   } else {
     if (recap.getMaxColumns() < 10) recap.insertColumnsAfter(recap.getMaxColumns(), 10 - recap.getMaxColumns());
-    if (!String(recap.getRange(4, 6).getValue()).trim()) recap.getRange(4, 6).setValue('Jenis Pembayaran');
-    if (!String(recap.getRange(4, 10).getValue()).trim()) recap.getRange(4, 10).setValue('Nomor Kwitansi');
+    recap.getRange(4, 6).setValue('Jenis Pembayaran');
+    recap.getRange(4, 10).setValue('Nomor Kwitansi');
   }
 
   formatOtherPaymentSheet_(recap);
