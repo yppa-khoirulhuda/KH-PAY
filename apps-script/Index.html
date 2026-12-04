@@ -658,7 +658,7 @@
     #santriSearchField{position:relative;z-index:40}
     #santriSuggest{
       position:absolute;
-      left:0;right:0;top:100%;
+      left:0;right:0;top:64px;
       z-index:120;
       max-height:300px;
       overflow-y:auto;
@@ -1174,7 +1174,7 @@ function loadSantriForPayment(){
   }).getSantriList();
 }
 function normalizeSantriSearch(value){
-  return String(value||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().trim();
+  return String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 }
 function showSantriSuggestions(){
   const raw=$('identitas').value.trim();
