@@ -959,11 +959,11 @@ function getStudentUnpaidAcademicYear_(studentId) {
     memakaiTahunAktif: selected.tahunPelajaran === currentYear && !selected.adaRiwayat,
     keterangan: student.tarif <= 0
       ? 'Santri tercatat GRATIS; tahun pelajaran aktif digunakan.'
-      : candidates.length > 1
-        ? 'Ada tunggakan pada beberapa tahun. Sistem memprioritaskan tahun paling lama yang terdeteksi.'
-        : candidates.length === 1
-          ? 'Tahun dipilih berdasarkan riwayat Syahriyyah yang masih memiliki bulan belum lunas.'
-          : 'Tidak ditemukan tunggakan lama yang memiliki riwayat transaksi. Tahun pelajaran aktif digunakan.'
+      : selected.tahunPelajaran === currentYear && !selected.adaRiwayat
+        ? 'Belum ada riwayat pembayaran yang menunjukkan tunggakan pada tahun sebelumnya. Tahun pelajaran aktif digunakan.'
+        : candidates.length > 1
+          ? 'Ada tunggakan pada beberapa tahun. Sistem memprioritaskan tahun paling lama yang terdeteksi.'
+          : 'Tahun dipilih berdasarkan riwayat Syahriyyah yang masih memiliki bulan belum lunas.'
   };
 }
 
