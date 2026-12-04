@@ -1044,9 +1044,9 @@
     </div>
     <div class="actions"><button class="btn" onclick="loadReport()">Tampilkan Laporan</button><button class="btn secondary" onclick="clearReportFilters()">Reset Filter</button><button class="btn" onclick="openReportExport()">Cetak / Save PDF</button></div>
     <div class="cards">
-      <div class="stat"><span>Jumlah Transaksi</span><strong id="reportCount">0</strong></div>
+      <div class="stat"><span>Jumlah Kwitansi</span><strong id="reportCount">0</strong></div>
       <div class="stat"><span>Total Penerimaan</span><strong id="reportTotal">Rp 0</strong></div>
-      <div class="stat"><span>Santri Aktif</span><strong id="reportRows">0</strong></div>
+      <div class="stat"><span>Rincian Pembayaran</span><strong id="reportRows">0</strong></div>
     </div>
     <div class="field" style="margin:14px 0"><label for="reportStudentSearch">Cari nama atau ID santri pada laporan</label><input id="reportStudentSearch" placeholder="Ketik nama atau ID santri..."></div>
     <div id="reportTable" class="tablewrap"></div>
@@ -1997,7 +1997,7 @@ function loadDashboard(){
     $('dashOthers').textContent=rupiah(d.lainnya||0);
     $('reportCount').textContent=tx.toLocaleString('id-ID');
     $('reportTotal').textContent=rupiah(total);
-    $('reportRows').textContent=students.toLocaleString('id-ID')+' santri aktif';
+    $('reportRows').textContent='Memuat...';
     $('dashUpdated').textContent='Terakhir diperbarui: '+new Date().toLocaleString('id-ID');
   }).withFailureHandler(e=>{
     $('dashTotal').textContent='Gagal memuat';
@@ -2007,6 +2007,7 @@ function loadDashboard(){
   const year=appConfig.defaultYear||'';
   secureRun().withSuccessHandler(data=>{
     const rows=(data&&data.rows)||[];
+    $('reportRows').textContent=rows.length.toLocaleString('id-ID');
     const monthNames=['Juli','Agustus','September','Oktober','November','Desember','Januari','Februari','Maret','April','Mei','Juni'];
     const totals=monthNames.map(()=>0);
     const units={};
@@ -2040,6 +2041,7 @@ function loadReport(){
   secureRun().withSuccessHandler(d=>{
     $('reportCount').textContent=Number(d.count||0).toLocaleString('id-ID');
     $('reportTotal').textContent=rupiah(d.total);
+    $('reportRows').textContent=(d.rows||[]).length.toLocaleString('id-ID');
     if(!d.rows.length){$('reportTable').innerHTML='<p class="desc">Belum ada transaksi untuk filter ini.</p>';return;}
     $('reportTable').innerHTML='<table id="reportData"><thead><tr><th>Tanggal</th><th>No. Kwitansi</th><th>Tahun Pelajaran</th><th>Santri</th><th>Unit / Kelas</th><th>Jenis</th><th>Detail</th><th>Nominal</th><th>Metode</th><th>Penerima</th></tr></thead><tbody>'+
       d.rows.map(r=>`<tr><td>${esc(r.tanggal||'-')}</td><td>${esc(r.nomorKwitansi||'-')}</td><td>${esc(r.tahunPelajaran)}</td><td>${esc(r.nama)}<br><small>${esc(r.id)}</small></td><td>${esc(r.unit)}<br>${esc(r.kelas)}</td><td>${esc(r.jenis)}</td><td>${esc(r.bulan||r.keterangan)}</td><td>${rupiah(r.nominal)}</td><td>${esc(r.metode)}</td><td>${esc(r.penerima)}</td></tr>`).join('')+'</tbody></table>'
@@ -2117,7 +2119,7 @@ function buildReportExportDocument(){
   const title=document.createElement('h2');
   title.textContent="YAYASAN PONDOK PESANTREN AL-QUR'AN KHOIRUL HUDA";
   title.style.cssText='text-align:center;color:#14532d;margin:0 0 5px;font-size:18px';
-  const sub=document.createElement('div');sub.textContent='LAPORAN PEMBAYARAN';sub.style.cssText='text-align:center;margin-bottom:16px;font-weight:bold';
+  const sub=document.createElement('div');sub.textContent='LAPORAN TRANSAKSI';sub.style.cssText='text-align:center;margin-bottom:16px;font-weight:bold';
   const meta=document.createElement('div');meta.style.cssText='display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:14px';
   filters.forEach(([k,v])=>{const item=document.createElement('div');const b=document.createElement('b');b.textContent=k+': ';item.append(b,document.createTextNode(v));meta.appendChild(item);});
   const summary=document.createElement('p');summary.textContent='Jumlah transaksi: '+$('reportCount').textContent+'   |   Total penerimaan: '+$('reportTotal').textContent;summary.style.cssText='font-weight:bold;margin:10px 0';
