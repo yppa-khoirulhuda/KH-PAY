@@ -2191,6 +2191,18 @@ function updateStatusClasses(){
 }
 $('statusUnit').addEventListener('change',updateStatusClasses);
 $('statusBayar').addEventListener('change',renderPaymentStatus);
+function updateMonitoringStatusOptions(){
+  const hasBillData=$('statusJenis').value==='Pembayaran Syahriyyah';
+  const current=$('statusBayar').value;
+  const options=hasBillData
+    ? [['','Semua Status'],['LUNAS','Lunas'],['PARTIAL','Belum Lunas'],['UNPAID','Belum Bayar'],['NOT_DUE','Belum Jatuh Tempo'],['PREPAID','Dibayar di Muka'],['GRATIS','Gratis']]
+    : [['','Semua Status'],['HAS_TX','Ada Pembayaran'],['NO_TX','Belum Ada Pembayaran']];
+  $('statusBayar').innerHTML=options.map(([value,label])=>'<option value="'+value+'">'+label+'</option>').join('');
+  $('statusBayar').value=options.some(option=>option[0]===current)?current:'';
+}
+$('statusJenis').addEventListener('change',updateMonitoringStatusOptions);
+updateMonitoringStatusOptions();
+
 function loadPaymentStatus(){
   const filters={tahunPelajaran:$('statusTahun').value,unit:$('statusUnit').value,kelas:$('statusKelas').value,bulan:$('statusBulan').value,jenis:$('statusJenis').value};
   $('paymentStatusTable').textContent='Menghitung status pembayaran...';
@@ -2267,8 +2279,8 @@ function renderPaymentStatus(){
     const statusClass=r.status==='Lunas'||r.status==='Ada Pembayaran'||r.status==='Sudah Bayar'
       ?'paid':r.status==='Belum Lunas'?'partial'
         :r.status==='GRATIS'?'free'
-        :(r.status==='Dibayar di Muka'?'paid':r.status==='Pembayaran di Muka (Parsial)'?'partial'
-          :r.status==='Belum Jatuh Tempo'?'due':'unpaid');
+          :(r.status==='Dibayar di Muka'||r.status==='Pembayaran di Muka (Parsial)')?'prepaid'
+            :r.status==='Belum Jatuh Tempo'?'due':'unpaid';
     const tariffText=r.tarif===null||r.tarif===undefined?'—':rupiah(r.tarif);
     const billedText=r.totalTagihan===null||r.totalTagihan===undefined?'—':rupiah(r.totalTagihan);
     const remainingText=r.sisaTagihan===null||r.sisaTagihan===undefined?'—':rupiah(r.sisaTagihan);
@@ -2323,6 +2335,7 @@ function printIndividualPaymentStatus(id){
   <div><b>ID Santri:</b> ${esc(r.id)}</div><div><b>Nama:</b> ${esc(r.nama)}</div>
   <div><b>Unit:</b> ${esc(r.unit)}</div><div><b>Kelas:</b> ${esc(r.kelas)}</div>
   <div>${hasBillData?'<b>Tarif Syahriyyah / bulan:</b> '+rupiah(tariff):'<b>Jenis laporan:</b> Penerimaan tercatat tanpa tarif baku'}</div><div><b>Status:</b> ${esc(r.status)}</div>
+  <div><b>Pembayaran di Muka:</b> ${rupiah(Number(r.dibayarDimuka)||0)}</div>
   </div>
   <table><thead><tr><th>Bulan</th><th>Status</th><th class="num">Pembayaran Tercatat</th><th class="num">Sisa Tagihan</th></tr></thead><tbody>${monthRows}</tbody></table>
   <div class="summary"><div class="sum"><b>Total Tagihan Jatuh Tempo</b>${hasBillData?rupiah(billed):'Tidak ditetapkan'}</div><div class="sum"><b>Sudah Terbayar</b>${rupiah(paid)}</div><div class="sum"><b>Sisa Tagihan</b>${hasBillData?rupiah(remaining):'Tidak ditetapkan'}</div></div>
