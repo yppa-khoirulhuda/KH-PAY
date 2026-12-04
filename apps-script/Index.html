@@ -1064,12 +1064,12 @@
 
   <section id="pageStatus" class="panel hidden">
     <h2>Monitoring Tagihan Santri</h2>
-    <p class="desc">Pantau kewajiban Syahriyyah per santri: total tagihan yang sudah jatuh tempo, pembayaran yang diterima, sisa tagihan, dan rincian bulan.</p>
+    <p class="desc">Pantau status dan tagihan Syahriyyah per santri untuk bulan berjalan atau bulan yang dipilih. Rincian Juli–Juni tetap tersedia untuk melihat pembayaran setiap bulan.</p>
     <div class="filters">
       <div class="field"><label for="statusTahun">Tahun Pelajaran</label><select id="statusTahun"><option value="">Memuat tahun...</option></select></div>
       <div class="field"><label for="statusUnit">Unit Pendidikan</label><select id="statusUnit"><option value="">Semua unit</option></select></div>
       <div class="field"><label for="statusKelas">Kelas</label><select id="statusKelas"><option value="">Semua kelas</option></select></div>
-      <div class="field"><label for="statusBulan">Bulan</label><select id="statusBulan"><option value="">Semua bulan</option><option>Juli</option><option>Agustus</option><option>September</option><option>Oktober</option><option>November</option><option>Desember</option><option>Januari</option><option>Februari</option><option>Maret</option><option>April</option><option>Mei</option><option>Juni</option></select></div>
+      <div class="field"><label for="statusBulan">Bulan</label><select id="statusBulan"><option value="">Bulan berjalan (otomatis)</option><option>Juli</option><option>Agustus</option><option>September</option><option>Oktober</option><option>November</option><option>Desember</option><option>Januari</option><option>Februari</option><option>Maret</option><option>April</option><option>Mei</option><option>Juni</option></select></div>
       <div class="field"><label for="statusJenis">Jenis Pembayaran</label><select id="statusJenis"><option value="Pembayaran Syahriyyah">Pembayaran Syahriyyah</option><option value="Lainnya">Lainnya</option><option value="">Semua jenis</option></select></div>
       <div class="field"><label for="statusBayar">Status Tagihan</label><select id="statusBayar"><option value="">Semua Status</option><option value="LUNAS">Lunas</option><option value="PARTIAL">Belum Lunas</option><option value="UNPAID">Belum Bayar</option><option value="NOT_DUE">Belum Jatuh Tempo</option><option value="PREPAID">Dibayar di Muka</option><option value="GRATIS">Gratis</option><option value="HAS_TX">Ada Pembayaran</option><option value="NO_TX">Belum Ada Pembayaran</option></select></div>
     </div>
@@ -2219,12 +2219,13 @@ function loadPaymentStatus(){
     $('statusBilledCard').style.display=hasBillData?'':'none';
     $('statusAdvanceCard').style.display=hasBillData?'':'none';
     $('statusRemainingCard').style.display=hasBillData?'':'none';
-    $('statusBilledLabel').textContent='Total Tagihan Jatuh Tempo';
+    const assessmentMonth=d.bulanPenilaian||'Bulan Berjalan';
+    $('statusBilledLabel').textContent='Tagihan '+assessmentMonth;
     $('statusBilled').textContent=hasBillData?rupiah(d.totalTagihan):'Tidak ditetapkan';
-    $('statusAmountLabel').textContent=hasBillData?'Sudah Terbayar':'Nominal Penerimaan Tercatat';
+    $('statusAmountLabel').textContent=hasBillData?'Terbayar '+assessmentMonth:'Nominal Penerimaan Tercatat';
     $('statusAmount').textContent=rupiah(d.totalDibayar);
     $('statusAdvance').textContent=hasBillData?rupiah(d.totalDibayarDimuka):'—';
-    $('statusRemainingLabel').textContent='Sisa Tagihan';
+    $('statusRemainingLabel').textContent='Sisa '+assessmentMonth;
     $('statusRemaining').textContent=hasBillData?rupiah(d.totalSisaTagihan):'Tidak ditetapkan';
     $('statusPartial').textContent=Number(d.belumLunas||0).toLocaleString('id-ID');
     $('statusUnpaid').textContent=Number(d.belumBayar||0).toLocaleString('id-ID');
@@ -2269,7 +2270,7 @@ function renderPaymentStatus(){
     return;
   }
 
-  $('paymentStatusTable').innerHTML='<table class="tagihan-table"><thead><tr><th>No.</th><th>ID / Nama Santri</th><th>Unit / Kelas</th><th>Tarif / Bulan</th><th>Total Tagihan</th><th>Terbayar</th><th>Sisa Tagihan</th><th>Status</th><th>Rincian</th></tr></thead><tbody>'+rows.map((r,i)=>{
+  $('paymentStatusTable').innerHTML='<table class="tagihan-table"><thead><tr><th>No.</th><th>ID / Nama Santri</th><th>Unit / Kelas</th><th>Tarif / Bulan</th><th>Tagihan Periode</th><th>Terbayar</th><th>Sisa Periode</th><th>Status</th><th>Rincian</th></tr></thead><tbody>'+rows.map((r,i)=>{
     const monthDetails=(r.rincianBulan||[]).map(m=>{
       const monthClass=m.status==='Lunas'||m.status==='Ada Pembayaran'||m.status==='Sudah Bayar'||m.status==='GRATIS'||m.status==='Dibayar di Muka'
         ?'month-chip paid'
@@ -2286,7 +2287,7 @@ function renderPaymentStatus(){
     const tariffText=r.tarif===null||r.tarif===undefined?'—':rupiah(r.tarif);
     const billedText=r.totalTagihan===null||r.totalTagihan===undefined?'—':rupiah(r.totalTagihan);
     const remainingText=r.sisaTagihan===null||r.sisaTagihan===undefined?'—':rupiah(r.sisaTagihan);
-    const periodText=r.bulanDitagihkan>0?`${r.bulanLunas||0}/${r.bulanDitagihkan} bulan lunas`:'';
+    const periodText=r.bulanPenilaian?`Periode ${r.bulanPenilaian}`:'';
     return `<tr><td>${i+1}</td><td><b>${esc(r.nama)}</b><br><small>${esc(r.id)}</small></td><td>${esc(r.unit)}<br><small>${esc(r.kelas)}</small></td><td>${tariffText}</td><td>${billedText}${periodText?'<br><small>'+periodText+'</small>':''}</td><td><b>${rupiah(r.dibayar)}</b>${Number(r.dibayarDimuka)>0?'<br><small>Di muka: '+rupiah(r.dibayarDimuka)+'</small>':''}</td><td><b>${remainingText}</b></td><td><span class="status-pill ${statusClass}">${esc(r.status)}</span></td><td><details class="month-details"><summary>Lihat Juli–Juni</summary><div class="month-grid">${monthDetails}</div></details><button type="button" class="btn secondary small" style="margin-top:8px" onclick="printIndividualPaymentStatus('${esc(r.id)}')">Cetak Status</button></td></tr>`;
   }).join('')+'</tbody></table>';
 }
@@ -2336,12 +2337,12 @@ function printIndividualPaymentStatus(id){
   <div class="info">
   <div><b>ID Santri:</b> ${esc(r.id)}</div><div><b>Nama:</b> ${esc(r.nama)}</div>
   <div><b>Unit:</b> ${esc(r.unit)}</div><div><b>Kelas:</b> ${esc(r.kelas)}</div>
-  <div>${hasBillData?'<b>Tarif Syahriyyah / bulan:</b> '+rupiah(tariff):'<b>Jenis laporan:</b> Penerimaan tercatat tanpa tarif baku'}</div><div><b>Status:</b> ${esc(r.status)}</div>
+  <div>${hasBillData?'<b>Tarif Syahriyyah / bulan:</b> '+rupiah(tariff):'<b>Jenis laporan:</b> Penerimaan tercatat tanpa tarif baku'}</div><div><b>Periode:</b> ${esc(r.bulanPenilaian||'-')}</div><div><b>Status:</b> ${esc(r.status)}</div>
   <div><b>Pembayaran di Muka:</b> ${rupiah(Number(r.dibayarDimuka)||0)}</div>
   </div>
   <table><thead><tr><th>Bulan</th><th>Status</th><th class="num">Pembayaran Tercatat</th><th class="num">Sisa Tagihan</th></tr></thead><tbody>${monthRows}</tbody></table>
-  <div class="summary"><div class="sum"><b>Total Tagihan Jatuh Tempo</b>${hasBillData?rupiah(billed):'Tidak ditetapkan'}</div><div class="sum"><b>Sudah Terbayar</b>${rupiah(paid)}</div><div class="sum"><b>Sisa Tagihan</b>${hasBillData?rupiah(remaining):'Tidak ditetapkan'}</div></div>
-  <div class="note">${hasBillData?(isFree?'Santri mendapatkan pembebasan biaya Syahriyyah. Tidak ada tagihan untuk periode ini.':'Lunas berarti seluruh bulan yang sudah jatuh tempo pada periode ini telah dibayar. Bulan mendatang yang belum jatuh tempo tidak dihitung sebagai tunggakan.'):'Dokumen ini menampilkan pembayaran yang tercatat. Untuk jenis Lainnya atau Semua Jenis, tarif dan sisa tagihan belum dapat dihitung karena belum ada tarif baku per santri.'} Dokumen ini merupakan informasi administrasi dan bukan pengganti kwitansi transaksi.</div>
+  <div class="summary"><div class="sum"><b>Tagihan ${esc(r.bulanPenilaian||'Periode')}</b>${hasBillData?rupiah(billed):'Tidak ditetapkan'}</div><div class="sum"><b>Terbayar ${esc(r.bulanPenilaian||'Periode')}</b>${rupiah(paid)}</div><div class="sum"><div class="sum"><b>Sisa ${esc(r.bulanPenilaian||'Periode')}</b>${hasBillData?rupiah(remaining):'Tidak ditetapkan'}</div></div>
+  <div class="note">${hasBillData?(isFree?'Santri mendapatkan pembebasan biaya Syahriyyah. Tidak ada tagihan untuk periode ini.':`Status dan ringkasan tagihan di atas hanya untuk bulan ${esc(r.bulanPenilaian||'yang dipilih')}. Tabel Juli–Juni di atas menampilkan rincian setiap bulan secara terpisah.`):'Dokumen ini menampilkan pembayaran yang tercatat untuk bulan yang dipilih. Tarif dan sisa tagihan tidak dihitung karena belum ada tarif baku per santri.'} Dokumen ini merupakan informasi administrasi dan bukan pengganti kwitansi transaksi.</div>
   <div class="sign"><div>Pangalengan, ${new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'})}<br>Petugas Administrasi<br><br><br><b>________________________</b></div></div>
   </div>
   <div class="noprint" style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:24px">
