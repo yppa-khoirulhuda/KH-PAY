@@ -690,6 +690,40 @@
     }
     @media(max-width:360px){.month-picker{grid-template-columns:1fr 1fr}.month-allocation-row{grid-template-columns:1fr}}
 
+
+    /* Multi-item other-payment form */
+    .other-payment-items{display:grid;gap:10px;margin-top:12px}
+    .other-item-row{
+      display:grid;
+      grid-template-columns:minmax(0,1.3fr) minmax(150px,.8fr) auto;
+      align-items:end;
+      gap:11px;
+      padding:13px;
+      background:#f8fbf8;
+      border:1px solid #dce9df;
+      border-radius:13px;
+    }
+    .other-item-row .field{margin:0;min-width:0}
+    .other-item-row label{font-size:11px;margin-bottom:6px}
+    .other-item-row input{background:#fff}
+    .other-item-row .remove-other-item{
+      min-height:42px;padding:9px 12px;border-radius:9px;
+      border:1px solid #efd8d5;background:#fff1ef;color:#a34b42;
+      font-weight:800;cursor:pointer;
+    }
+    .other-item-row .remove-other-item:hover{background:#ffe4e0}
+    .other-payment-summary{
+      margin-top:12px;padding:11px 13px;
+      border:1px solid #d7e8da;border-radius:10px;
+      background:#edf7ef;color:#24583b;
+      font-size:12px;font-weight:700;line-height:1.5;
+    }
+    @media(max-width:700px){
+      .other-item-row{grid-template-columns:minmax(0,1fr) minmax(118px,.8fr);gap:8px;padding:10px}
+      .other-item-row .remove-other-item{grid-column:1/-1;min-height:36px}
+      .other-item-row .field input{font-size:12px;padding:10px}
+    }
+
   </style>
 </head>
 <body>
@@ -789,7 +823,14 @@
         <div id="monthStatusInfo" class="hint">Bulan yang sudah lunas atau gratis akan dinonaktifkan otomatis.</div>
         <div id="monthAllocationList" class="month-allocation-list"></div>
       </div>
-      <div class="field hidden" id="keteranganField"><label for="keterangan">Keterangan Pembayaran *</label><input id="keterangan" placeholder="Contoh: uang ujian, daftar ulang, kegiatan"></div>
+      <div class="field full hidden" id="keteranganField">
+        <label>Rincian Jenis Pembayaran Lainnya *</label>
+        <div class="hint">Tambahkan setiap jenis biaya beserta nominalnya. Contoh: uang ujian, seragam, kitab, kegiatan, dan lainnya.</div>
+        <input type="hidden" id="keterangan">
+        <div id="otherPaymentItems" class="other-payment-items"></div>
+        <div class="actions" style="margin-top:10px"><button type="button" class="btn secondary small" onclick="addOtherPaymentItem()">＋ Tambah Jenis Pembayaran</button></div>
+        <div id="otherPaymentSummary" class="other-payment-summary">Belum ada rincian pembayaran.</div>
+      </div>
       <div class="field"><label for="nominal">Nominal Pembayaran (Rp) *</label><input id="nominal" type="number" min="1" step="1" placeholder="Terisi otomatis dari rincian bulan" required></div>
       <div class="field"><label for="metode">Metode Pembayaran *</label><select id="metode" required><option value="">Pilih metode</option><option>Tunai</option><option>Transfer Bank</option><option>QRIS</option></select></div>
       <div class="field full"><label for="penerima">Penerima Pembayaran</label><input id="penerima" readonly placeholder="Terisi otomatis sesuai akun yang login" required><div class="hint">Nama penerima mengikuti nama akun KH PAY yang sedang digunakan.</div></div>
@@ -1269,24 +1310,95 @@ function findSantri(){
     clearPaymentMonthState('Pilih santri yang sesuai dari daftar untuk melihat bulan yang masih dapat dibayar.');
   }
 }
+let otherPaymentItemSequence=0;
+function addOtherPaymentItem(jenis='',nominal=''){
+  const wrap=$('otherPaymentItems');
+  if(!wrap)return;
+  const row=document.createElement('div');
+  row.className='other-item-row';
+  row.innerHTML=`
+    <div class="field">
+      <label>Jenis / Nama Biaya</label>
+      <input type="text" data-other-kind maxlength="120" placeholder="Contoh: Uang ujian, seragam, kitab">
+    </div>
+    <div class="field">
+      <label>Nominal (Rp)</label>
+      <input type="number" data-other-amount min="1" step="1" placeholder="Contoh: 150000">
+    </div>
+    <button type="button" class="remove-other-item" aria-label="Hapus rincian" title="Hapus rincian" onclick="removeOtherPaymentItem(this)">Hapus</button>
+  `;
+  row.querySelector('[data-other-kind]').value=jenis;
+  row.querySelector('[data-other-amount]').value=nominal;
+  row.querySelectorAll('input').forEach(input=>input.addEventListener('input',syncOtherPaymentTotal));
+  wrap.appendChild(row);
+  otherPaymentItemSequence++;
+  syncOtherPaymentTotal();
+}
+function removeOtherPaymentItem(button){
+  const row=button.closest('.other-item-row');
+  if(row)row.remove();
+  if(!$('otherPaymentItems').querySelector('.other-item-row'))addOtherPaymentItem();
+  syncOtherPaymentTotal();
+}
+function collectOtherPaymentItems(){
+  const rows=[...$('otherPaymentItems').querySelectorAll('.other-item-row')];
+  const items=rows.map((row,index)=>({
+    jenis:row.querySelector('[data-other-kind]').value.trim(),
+    nominal:Number(row.querySelector('[data-other-amount]').value)
+  }));
+  if(!items.length)throw new Error('Tambahkan minimal satu jenis pembayaran lainnya.');
+  const names={};
+  items.forEach((item,index)=>{
+    if(!item.jenis)throw new Error('Isi nama jenis pembayaran pada rincian ke-'+(index+1)+'.');
+    if(!Number.isFinite(item.nominal)||item.nominal<=0)throw new Error('Isi nominal yang valid untuk '+item.jenis+'.');
+    const key=item.jenis.toLowerCase();
+    if(names[key])throw new Error('Jenis pembayaran '+item.jenis+' tercantum lebih dari satu kali. Gabungkan nominalnya dalam satu baris.');
+    names[key]=true;
+  });
+  return items;
+}
+function syncOtherPaymentTotal(){
+  const rows=[...$('otherPaymentItems').querySelectorAll('.other-item-row')];
+  const items=rows.map(row=>({
+    jenis:row.querySelector('[data-other-kind]').value.trim(),
+    nominal:Number(row.querySelector('[data-other-amount]').value)||0
+  }));
+  const total=items.reduce((sum,item)=>sum+item.nominal,0);
+  const filled=items.filter(item=>item.jenis&&item.nominal>0);
+  $('nominal').value=total>0?String(total):'';
+  $('keterangan').value=items.filter(item=>item.jenis).map(item=>item.jenis).join('; ');
+  $('otherPaymentSummary').textContent=filled.length
+    ? filled.length+' jenis biaya · Total pembayaran: '+rupiah(total)
+    : 'Isi nama jenis biaya dan nominalnya. Total akan dihitung otomatis.';
+}
+function clearOtherPaymentItems(){
+  if($('otherPaymentItems'))$('otherPaymentItems').innerHTML='';
+  if($('otherPaymentSummary'))$('otherPaymentSummary').textContent='Belum ada rincian pembayaran.';
+  if($('keterangan'))$('keterangan').value='';
+}
 function updateJenis(){
   const type=$('jenisPembayaran').value;
   const sy=type==='Pembayaran Syahriyyah';
   const other=type==='Lainnya';
   $('bulanField').classList.toggle('hidden',!sy);
   $('keteranganField').classList.toggle('hidden',!other);
-  $('keterangan').required=other;
-  $('nominal').readOnly=sy;
-  $('nominal').placeholder=sy?'Total akan dihitung dari rincian tiap bulan':'Contoh: 150000';
-  $('nominal').required=!sy;
+  $('keterangan').required=false;
+  $('nominal').readOnly=true;
+  $('nominal').placeholder=sy?'Total akan dihitung dari rincian tiap bulan':other?'Total semua jenis biaya dihitung otomatis':'Terisi otomatis';
+  $('nominal').required=sy||other;
   if(!sy){
     selectedPaymentMonths.clear();
     paymentAllocationAmounts={};
     $('bulan').value='';
     $('monthAllocationList').innerHTML='';
-    if(type==='Lainnya') $('nominal').value='';
-  }else if($('idSantri').value){
-    loadPaymentMonthStatus();
+    if(!other)clearOtherPaymentItems();
+    if(other){
+      if(!$('otherPaymentItems').querySelector('.other-item-row'))addOtherPaymentItem();
+      syncOtherPaymentTotal();
+    }
+  }else{
+    clearOtherPaymentItems();
+    if($('idSantri').value)loadPaymentMonthStatus();
   }
 }
 function updatePaymentReceiver(){
@@ -1304,7 +1416,9 @@ $('paymentForm').addEventListener('submit',e=>{
   if(!accountReceiverName()){$('paymentStatus').textContent='Nama akun penerima tidak ditemukan. Silakan login ulang.';return;}
 
   const isSyahriyyah=$('jenisPembayaran').value==='Pembayaran Syahriyyah';
+  const isLainnya=$('jenisPembayaran').value==='Lainnya';
   let allocations=[];
+  let rincianLainnya=[];
   let paymentTotal=Number($('nominal').value)||0;
   if(isSyahriyyah){
     if(!paymentMonthStatusReady){$('paymentStatus').textContent='Status pembayaran bulan belum siap. Tunggu pemuatan atau pilih ulang santri.';return;}
@@ -1312,8 +1426,10 @@ $('paymentForm').addEventListener('submit',e=>{
     catch(error){$('paymentStatus').textContent=error.message;return;}
     if(!allocations.length){$('paymentStatus').textContent='Pilih minimal satu bulan Syahriyyah yang belum lunas.';return;}
     paymentTotal=allocations.reduce((sum,item)=>sum+item.nominal,0);
-  }else if(!Number.isFinite(paymentTotal)||paymentTotal<=0){
-    $('paymentStatus').textContent='Nominal pembayaran harus lebih dari 0.';return;
+  }else if(isLainnya){
+    try{rincianLainnya=collectOtherPaymentItems();}
+    catch(error){$('paymentStatus').textContent=error.message;return;}
+    paymentTotal=rincianLainnya.reduce((sum,item)=>sum+item.nominal,0);
   }
 
   const d={
@@ -1323,13 +1439,14 @@ $('paymentForm').addEventListener('submit',e=>{
     tahunPelajaran:$('tahunPelajaran').value,
     bulan:isSyahriyyah?allocations.map(item=>item.bulan).join(', '):'',
     rincianBulan:allocations,
-    keterangan:$('keterangan').value,
+    rincianLainnya,
+    keterangan:isLainnya?rincianLainnya.map(item=>item.jenis).join('; '):$('keterangan').value,
     nominal:paymentTotal,
     metode:$('metode').value,
     penerima:accountReceiverName()
   };
-  if(!d.tanggal||!d.metode||!d.tahunPelajaran||(!isSyahriyyah&&!d.keterangan&&d.jenisPembayaran==='Lainnya')){
-    $('paymentStatus').textContent='Lengkapi tanggal, tahun pelajaran, metode, dan keterangan yang diwajibkan.';return;
+  if(!d.tanggal||!d.metode||!d.tahunPelajaran){
+    $('paymentStatus').textContent='Lengkapi tanggal, tahun pelajaran, dan metode pembayaran.';return;
   }
 
   $('saveBtn').disabled=true;
@@ -1337,12 +1454,13 @@ $('paymentForm').addEventListener('submit',e=>{
   secureRun().withSuccessHandler(result=>{
     $('paymentStatus').textContent=isSyahriyyah
       ? `${result.message}\n${result.santri} — ${result.bulan}, Tahun Pelajaran ${result.tahunPelajaran}.\nTotal: ${rupiah(result.totalNominal||paymentTotal)}`
-      : `${result.message}\n${result.santri} — ${result.jenisPembayaran}.`;
+      : `${result.message}\n${result.santri} — ${result.rincianLainnya?.length||rincianLainnya.length} jenis biaya.\nTotal: ${rupiah(result.totalNominal||paymentTotal)}`;
     renderReceipt(d,result);
     $('paymentForm').reset();
     ['idSantri','namaSantri','unit','kelas'].forEach(id=>$(id).value='');
     $('tanggal').value=new Date().toISOString().slice(0,10);
     clearPaymentMonthState('Pilih santri terlebih dahulu untuk memeriksa status bulan.');
+    clearOtherPaymentItems();
     updateJenis();
     applyCurrentReceiver();
     $('saveBtn').disabled=false;
@@ -1444,7 +1562,10 @@ function renderReceipt(d,r){
     ['Jenis Pembayaran',d.jenisPembayaran],['Tahun Pelajaran',d.tahunPelajaran||'-'],
     ['Bulan',d.jenisPembayaran==='Pembayaran Syahriyyah'?(d.bulan||'-'):'-'],
     ...(d.jenisPembayaran==='Pembayaran Syahriyyah'&&Array.isArray(d.rincianBulan)&&d.rincianBulan.length?[['Rincian Pembayaran',d.rincianBulan.map(x=>x.bulan+': '+rupiah(x.nominal)).join(' | ')]]:[]),
-    ['Keterangan',d.keterangan||'-'],['Tanggal Pembayaran',dateText],
+    ...(d.jenisPembayaran==='Lainnya'&&Array.isArray(d.rincianLainnya)&&d.rincianLainnya.length
+      ?[['Rincian Jenis Pembayaran',d.rincianLainnya.map(item=>item.jenis+': '+rupiah(item.nominal)).join(' | ')]]
+      :[]),
+    ['Keterangan',d.jenisPembayaran==='Lainnya'?'-':(d.keterangan||'-')],['Tanggal Pembayaran',dateText],
     ['Metode Pembayaran',d.metode||'-'],['Diterima oleh',d.penerima||'-']
   ];
   const logoSrc=document.querySelector('.top .logo')?.src||'';
