@@ -584,8 +584,9 @@ function deleteStudentPaymentRate_(rateId) {
   return {ok: true, message: 'Penyesuaian tarif dihapus. Santri kembali mengikuti tarif umum.'};
 }
 
-function getEffectiveStudentPaymentRate_(student, type, year) {
-  const override = readStudentPaymentRates_().find(r =>
+function getEffectiveStudentPaymentRate_(student, type, year, rateRows) {
+  const sourceRows = Array.isArray(rateRows) ? rateRows : readStudentPaymentRates_();
+  const override = sourceRows.find(r =>
     r.idSantri === student.id && r.idPembayaran === type.id && r.tahunPelajaran === year
   );
   if (override) return {tarif: override.tarif, status: override.statusTarif, khusus: true};
@@ -1460,6 +1461,7 @@ function getPaymentStatusReport_(filters) {
   readPaymentMasterRows_().forEach(t => {
     if (t.tahunPelajaran === year) typeMap[t.nama] = t;
   });
+  const studentRateRows = readStudentPaymentRates_();
   const paidByStudent = {};
   students.forEach(st => {
     paidByStudent[st.id] = {byMonth: {}, byTypeMonth: {}, byTypeTotal: {}, allTotal: 0};
@@ -1532,9 +1534,9 @@ function getPaymentStatusReport_(filters) {
     const selectedTypeRate = isSyahriyyah
       ? getEffectiveStudentPaymentRate_(st, masterType || {
           id: 'PAY-SYAHRIYYAH-' + year.replace('/', '-'), nama: 'Pembayaran Syahriyyah', tarifUmum: 0
-        }, year).tarif
+        }, year, studentRateRows).tarif
       : isManagedType
-        ? getEffectiveStudentPaymentRate_(st, masterType, year).tarif
+        ? getEffectiveStudentPaymentRate_(st, masterType, year, studentRateRows).tarif
         : Number(st.tarif) || 0;
 
     const selectedTypeMonths = jenisFilter
