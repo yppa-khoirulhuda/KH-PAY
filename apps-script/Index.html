@@ -880,6 +880,309 @@
       #pagePembayaran #nominal{font-size:15px}
     }
 
+  
+
+    /* Section identity: Laporan Transaksi (blue) */
+    #pageLaporan{
+      --section-accent:#3158c9;
+      --section-deep:#203d91;
+      --section-soft:#eef3ff;
+      --section-line:#d7e1fb;
+      position:relative;
+      overflow:hidden;
+      border:1px solid var(--section-line);
+      border-top:5px solid var(--section-accent);
+      background:
+        radial-gradient(circle at 96% 3%,rgba(76,112,224,.105),transparent 230px),
+        linear-gradient(145deg,#fff 0%,#fbfcff 72%,#f5f7ff 100%);
+      box-shadow:0 12px 30px rgba(38,70,155,.075);
+    }
+    #pageLaporan>h2{
+      color:var(--section-deep);
+      font-size:23px;
+      letter-spacing:-.035em;
+    }
+    #pageLaporan>h2:before{
+      content:"01  /  LAPORAN KEUANGAN";
+      display:block;
+      margin-bottom:7px;
+      color:var(--section-accent);
+      font-size:10px;
+      font-weight:900;
+      letter-spacing:.15em;
+    }
+    #pageLaporan>.desc{
+      max-width:900px;
+      padding-left:11px;
+      border-left:3px solid #6d8ce8;
+      color:#5a6889;
+    }
+    #pageLaporan>.filters{
+      position:relative;
+      margin:15px 0 13px;
+      padding:17px 15px 8px;
+      border:1px solid var(--section-line);
+      border-radius:15px;
+      background:linear-gradient(135deg,#f3f6ff 0%,#f9faff 100%);
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.9);
+    }
+    #pageLaporan>.filters:before{
+      content:"FILTER DATA TRANSAKSI";
+      display:block;
+      grid-column:1/-1;
+      margin:0 0 2px;
+      color:#3158c9;
+      font-size:10px;
+      font-weight:900;
+      letter-spacing:.12em;
+    }
+    #pageLaporan .filters label{color:#344b91;font-weight:850}
+    #pageLaporan .filters input,
+    #pageLaporan .filters select,
+    #pageLaporan #reportStudentSearch{
+      min-height:46px;
+      border:1px solid #ccd8f4;
+      border-radius:11px;
+      background:#fff;
+      color:#23345f;
+      box-shadow:0 2px 5px rgba(43,74,158,.035);
+    }
+    #pageLaporan .filters input:focus,
+    #pageLaporan .filters select:focus,
+    #pageLaporan #reportStudentSearch:focus{
+      border-color:#5274dc;
+      box-shadow:0 0 0 3px rgba(49,88,201,.13);
+    }
+    #pageLaporan>.actions{margin:13px 0 17px;gap:9px}
+    #pageLaporan>.actions .btn{
+      min-height:42px;
+      background:linear-gradient(135deg,#2949a8,#426ce0);
+      border-color:#3158c9;
+      box-shadow:0 5px 12px rgba(49,88,201,.15);
+    }
+    #pageLaporan>.actions .btn.secondary{
+      background:#eaf0ff;
+      color:#2949a8;
+      border-color:#d5e0fc;
+      box-shadow:none;
+    }
+    #pageLaporan>.actions .btn.secondary:hover{background:#dfe8ff}
+    #pageLaporan>.cards{gap:13px;margin:16px 0}
+    #pageLaporan>.cards .stat{
+      position:relative;
+      overflow:hidden;
+      min-height:94px;
+      padding:17px 18px;
+      border:1px solid #d9e2fa;
+      border-radius:14px;
+      background:linear-gradient(145deg,#fff 0%,#f4f7ff 100%);
+      box-shadow:0 5px 15px rgba(44,72,150,.055);
+      transition:transform .18s,box-shadow .18s;
+    }
+    #pageLaporan>.cards .stat:after{
+      content:"";
+      position:absolute;
+      right:-20px;
+      bottom:-34px;
+      width:88px;
+      height:88px;
+      border:14px solid rgba(73,105,207,.055);
+      border-radius:50%;
+      pointer-events:none;
+    }
+    #pageLaporan>.cards .stat:nth-child(2){
+      border-color:#c9e4f1;
+      background:linear-gradient(145deg,#fff 0%,#eff9ff 100%);
+    }
+    #pageLaporan>.cards .stat:nth-child(3){
+      border-color:#ded3f8;
+      background:linear-gradient(145deg,#fff 0%,#f7f3ff 100%);
+    }
+    #pageLaporan>.cards .stat:hover{transform:translateY(-2px);box-shadow:0 9px 19px rgba(44,72,150,.09)}
+    #pageLaporan>.cards .stat span{color:#5c6b91;font-weight:750}
+    #pageLaporan>.cards .stat strong{color:#2949a8;font-size:24px;font-weight:900}
+    #pageLaporan>#reportTable{
+      padding:5px;
+      border:1px solid #dce4f7;
+      border-radius:14px;
+      background:#fff;
+    }
+    #pageLaporan #reportTable th{
+      background:linear-gradient(180deg,#e8eeff,#dfe8ff);
+      color:#263f8b;
+      border-bottom:1px solid #cbd8f7;
+      font-weight:850;
+    }
+    #pageLaporan #reportTable td{border-bottom:1px solid #edf1fb}
+    #pageLaporan #reportTable tbody tr:hover{background:#f6f8ff}
+    #pageLaporan #reportExportPanel{
+      border-color:#cbd8f7!important;
+      border-radius:14px;
+      background:linear-gradient(145deg,#f7f9ff,#fff);
+    }
+    #pageLaporan #reportExportPanel h3{color:#2949a8}
+
+    /* Section identity: Monitoring Tagihan (amber / teal) */
+    #pageStatus{
+      --section-accent:#b66a16;
+      --section-deep:#75410d;
+      --section-soft:#fff6e9;
+      --section-line:#f0d9b8;
+      position:relative;
+      overflow:hidden;
+      border:1px solid var(--section-line);
+      border-top:5px solid var(--section-accent);
+      background:
+        radial-gradient(circle at 96% 2%,rgba(220,151,48,.15),transparent 245px),
+        linear-gradient(145deg,#fff 0%,#fffdf9 68%,#fff8ee 100%);
+      box-shadow:0 12px 30px rgba(147,89,24,.075);
+    }
+    #pageStatus>h2{
+      color:var(--section-deep);
+      font-size:23px;
+      letter-spacing:-.035em;
+    }
+    #pageStatus>h2:before{
+      content:"02  /  PEMANTAUAN TAGIHAN";
+      display:block;
+      margin-bottom:7px;
+      color:var(--section-accent);
+      font-size:10px;
+      font-weight:900;
+      letter-spacing:.15em;
+    }
+    #pageStatus>.desc{
+      max-width:1000px;
+      padding-left:11px;
+      border-left:3px solid #e1a34e;
+      color:#79664f;
+    }
+    #pageStatus>.filters{
+      position:relative;
+      margin:15px 0 13px;
+      padding:17px 15px 8px;
+      border:1px solid var(--section-line);
+      border-radius:15px;
+      background:linear-gradient(135deg,#fff6e9 0%,#fffbf5 100%);
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.9);
+    }
+    #pageStatus>.filters:before{
+      content:"FILTER MONITORING TAGIHAN";
+      display:block;
+      grid-column:1/-1;
+      margin:0 0 2px;
+      color:#a65d10;
+      font-size:10px;
+      font-weight:900;
+      letter-spacing:.12em;
+    }
+    #pageStatus .filters label{color:#87501a;font-weight:850}
+    #pageStatus .filters input,
+    #pageStatus .filters select{
+      min-height:46px;
+      border:1px solid #e8cfaa;
+      border-radius:11px;
+      background:#fff;
+      color:#513b25;
+      box-shadow:0 2px 5px rgba(153,94,28,.035);
+    }
+    #pageStatus .filters input:focus,
+    #pageStatus .filters select:focus{
+      border-color:#c78331;
+      box-shadow:0 0 0 3px rgba(182,106,22,.13);
+    }
+    #pageStatus>.actions{margin:13px 0 17px;gap:9px}
+    #pageStatus>.actions .btn{
+      min-height:42px;
+      background:linear-gradient(135deg,#98500f,#cf8425);
+      border-color:#b66a16;
+      box-shadow:0 5px 12px rgba(182,106,22,.16);
+    }
+    #pageStatus>.actions .btn.secondary{
+      background:#fff0d9;
+      color:#8a4d12;
+      border-color:#f0d4ab;
+      box-shadow:none;
+    }
+    #pageStatus>.actions .btn.secondary:hover{background:#ffe7c3}
+    #pageStatus .monitoring-kpis{gap:12px;margin:16px 0}
+    #pageStatus .monitoring-kpis .stat{
+      position:relative;
+      overflow:hidden;
+      min-height:88px;
+      padding:15px 16px;
+      border:1px solid #ead9c1;
+      border-left:4px solid #c17a27;
+      border-radius:13px;
+      background:linear-gradient(145deg,#fff 0%,#fff8ee 100%);
+      box-shadow:0 4px 13px rgba(133,83,29,.045);
+      transition:transform .18s,box-shadow .18s;
+    }
+    #pageStatus .monitoring-kpis .stat:nth-child(1){border-left-color:#4975cf;background:linear-gradient(145deg,#fff,#f1f6ff)}
+    #pageStatus .monitoring-kpis .stat:nth-child(2){border-left-color:#24935d;background:linear-gradient(145deg,#fff,#effaf3)}
+    #pageStatus .monitoring-kpis .stat:nth-child(3){border-left-color:#d18a28;background:linear-gradient(145deg,#fff,#fff7e9)}
+    #pageStatus .monitoring-kpis .stat:nth-child(4){border-left-color:#d35b54;background:linear-gradient(145deg,#fff,#fff2f0)}
+    #pageStatus .monitoring-kpis .stat:nth-child(5){border-left-color:#7a65cc;background:linear-gradient(145deg,#fff,#f5f2ff)}
+    #pageStatus .monitoring-kpis .stat:nth-child(6){border-left-color:#168b9a;background:linear-gradient(145deg,#fff,#eefbfc)}
+    #pageStatus .monitoring-kpis .stat:nth-child(7){border-left-color:#8660b9;background:linear-gradient(145deg,#fff,#f7f1ff)}
+    #pageStatus .monitoring-kpis .stat:nth-child(8){border-left-color:#d07828;background:linear-gradient(145deg,#fff,#fff5eb)}
+    #pageStatus .monitoring-kpis .stat:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(133,83,29,.085)}
+    #pageStatus .monitoring-kpis .stat span{color:#735b42;font-weight:750}
+    #pageStatus .monitoring-kpis .stat strong{color:#865018;font-weight:900;font-size:clamp(17px,1.9vw,23px)}
+    #pageStatus #statusExplanation{
+      padding:11px 14px;
+      border:1px solid #f0d9b8;
+      border-radius:11px;
+      background:#fff7eb;
+      color:#82521e;
+      line-height:1.55;
+    }
+    #pageStatus .status-tools .field{padding:12px 13px 3px;border:1px solid #f0dfc8;border-radius:12px;background:#fffaf3}
+    #pageStatus .status-tools label{color:#87501a}
+    #pageStatus .status-tools input{
+      min-height:45px;
+      border-color:#e8cfaa;
+      border-radius:10px;
+    }
+    #pageStatus .list-caption{
+      display:inline-block;
+      margin:8px 0 4px;
+      padding:7px 11px;
+      border:1px solid #f0d9b8;
+      border-radius:9px;
+      background:#fff7eb;
+      color:#89551c;
+      font-size:11px;
+      font-weight:750;
+    }
+    #pageStatus #paymentStatusTable{
+      padding:5px;
+      border:1px solid #f0dfca;
+      border-radius:14px;
+      background:#fff;
+    }
+    #pageStatus #paymentStatusTable th{
+      background:linear-gradient(180deg,#fff0d9,#ffe8c4);
+      color:#75410d;
+      border-bottom:1px solid #f0d2a8;
+      font-weight:850;
+    }
+    #pageStatus #paymentStatusTable td{border-bottom:1px solid #f4eee5}
+    #pageStatus #paymentStatusTable tbody tr:hover{background:#fffaf2}
+    #pageStatus .month-details summary{color:#a65d10}
+    #pageStatus .status-pill{box-shadow:inset 0 0 0 1px rgba(40,45,40,.035)}
+    #pageStatus .status-pill.paid{background:#e4f6ea;color:#176b42}
+    #pageStatus .status-pill.partial{background:#fff0d1;color:#955b05}
+    #pageStatus .status-pill.unpaid{background:#fde9e7;color:#a33b32}
+    #pageStatus .status-pill.due{background:#f1f3f2;color:#65746a}
+    #pageStatus .status-pill.prepaid{background:#edf0ff;color:#4f58a9}
+    @media(max-width:760px){
+      #pageLaporan,#pageStatus{padding:17px}
+      #pageLaporan>.filters,#pageStatus>.filters{padding:14px 11px 5px}
+      #pageLaporan>.filters:before,#pageStatus>.filters:before{font-size:9px}
+      #pageLaporan>.actions .btn,#pageStatus>.actions .btn{flex:1 1 auto}
+    }
+
   </style>
 </head>
 <body>
