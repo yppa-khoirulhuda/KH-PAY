@@ -653,6 +653,43 @@
       #pageDashboard .dash-kpi{border-left-width:3px}
     }
 
+
+    /* Multi-month payment controls */
+    .month-picker{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-top:10px}
+    .month-choice{position:relative;min-width:0;border:1px solid #dce7df;border-radius:12px;background:#fff;transition:transform .16s,border-color .16s,box-shadow .16s}
+    .month-choice label{display:flex;align-items:center;gap:9px;min-height:58px;margin:0;padding:10px 11px;cursor:pointer}
+    .month-choice input{width:16px;height:16px;flex:none;margin:0;accent-color:#176b42}
+    .month-choice .month-choice-copy{display:flex;flex-direction:column;gap:3px;min-width:0}
+    .month-choice strong{font-size:12px;color:#244534;line-height:1.2}
+    .month-choice small{font-size:10px;color:#718078;line-height:1.25}
+    .month-choice:not(.is-disabled):hover{transform:translateY(-1px);border-color:#8db49a;box-shadow:0 5px 12px rgba(23,107,66,.07)}
+    .month-choice.is-selected{background:#edf7ef;border-color:#176b42;box-shadow:inset 0 0 0 1px #176b42}
+    .month-choice.is-selected strong{color:#145238}
+    .month-choice.is-partial{background:#fff9e9;border-color:#e9d79f}
+    .month-choice.is-partial small{color:#8b6b24}
+    .month-choice.is-disabled{background:#f1f4f1;border-color:#e1e7e2;opacity:.8}
+    .month-choice.is-disabled label{cursor:not-allowed}
+    .month-choice.is-disabled strong{text-decoration:line-through;color:#78847d}
+    .month-choice.is-disabled input{cursor:not-allowed}
+    .month-allocation-list{display:grid;gap:9px;margin-top:12px}
+    .month-allocation-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(140px,220px);align-items:center;gap:14px;padding:12px 14px;border:1px solid #dce9df;border-radius:12px;background:#f8fbf8}
+    .month-allocation-row strong{display:block;font-size:12px;color:#174b32}
+    .month-allocation-row small{display:block;margin-top:4px;font-size:10px;color:#748278;line-height:1.35}
+    .month-allocation-row input{margin:0;text-align:right;font-weight:750}
+    .month-total-note{padding:10px 12px;border-radius:10px;background:#edf5ef;color:#28563c;font-size:11px;line-height:1.5}
+    #nominal[readonly]{background:#edf5ef;border-color:#d3e3d7;color:#145238;font-weight:850;cursor:not-allowed}
+    #penerima[readonly]{background:#f2f6f3;color:#315943;font-weight:750}
+    @media(max-width:900px){.month-picker{grid-template-columns:repeat(3,minmax(0,1fr))}}
+    @media(max-width:700px){
+      .month-picker{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+      .month-choice label{min-height:54px;padding:9px}
+      .month-choice strong{font-size:11px}
+      .month-choice small{font-size:9px}
+      .month-allocation-row{grid-template-columns:minmax(0,1fr) 125px;gap:8px;padding:10px}
+      .month-allocation-row input{font-size:12px;padding:9px}
+    }
+    @media(max-width:360px){.month-picker{grid-template-columns:1fr 1fr}.month-allocation-row{grid-template-columns:1fr}}
+
   </style>
 </head>
 <body>
@@ -745,11 +782,17 @@
       <div class="field"><label>Kelas</label><input id="kelas" readonly placeholder="Otomatis terisi"></div>
       <div class="field full"><label for="jenisPembayaran">Jenis Pembayaran *</label><select id="jenisPembayaran" required><option value="">Pilih jenis pembayaran</option><option value="Pembayaran Syahriyyah">Pembayaran Syahriyyah</option><option value="Lainnya">Lainnya</option></select></div>
       <div class="field" id="tahunPembayaranField"><label for="tahunPelajaran">Tahun Pelajaran *</label><select id="tahunPelajaran" required><option value="">Memuat tahun pelajaran...</option></select><div class="hint">Contoh: 2026/2027.</div></div>
-      <div class="field" id="bulanField"><label for="bulan">Pembayaran Bulan *</label><select id="bulan" required><option value="">Pilih bulan</option><option>Juli</option><option>Agustus</option><option>September</option><option>Oktober</option><option>November</option><option>Desember</option><option>Januari</option><option>Februari</option><option>Maret</option><option>April</option><option>Mei</option><option>Juni</option></select><div class="hint">Mengikuti tahun pelajaran yang dipilih.</div></div>
+      <div class="field full" id="bulanField">
+        <label>Pilih Bulan Syahriyyah * <span class="hint" style="display:inline">(bisa pilih beberapa bulan sekaligus)</span></label>
+        <input id="bulan" type="hidden">
+        <div id="bulanPicker" class="month-picker" aria-live="polite"><div class="hint">Pilih santri terlebih dahulu untuk memeriksa status setiap bulan.</div></div>
+        <div id="monthStatusInfo" class="hint">Bulan yang sudah lunas atau gratis akan dinonaktifkan otomatis.</div>
+        <div id="monthAllocationList" class="month-allocation-list"></div>
+      </div>
       <div class="field hidden" id="keteranganField"><label for="keterangan">Keterangan Pembayaran *</label><input id="keterangan" placeholder="Contoh: uang ujian, daftar ulang, kegiatan"></div>
-      <div class="field"><label for="nominal">Nominal Pembayaran (Rp) *</label><input id="nominal" type="number" min="1" step="1" placeholder="Contoh: 150000" required></div>
+      <div class="field"><label for="nominal">Nominal Pembayaran (Rp) *</label><input id="nominal" type="number" min="1" step="1" placeholder="Terisi otomatis dari rincian bulan" required></div>
       <div class="field"><label for="metode">Metode Pembayaran *</label><select id="metode" required><option value="">Pilih metode</option><option>Tunai</option><option>Transfer Bank</option><option>QRIS</option></select></div>
-      <div class="field full"><label for="penerima">Penerima *</label><input id="penerima" placeholder="Nama petugas penerima" required></div>
+      <div class="field full"><label for="penerima">Penerima Pembayaran</label><input id="penerima" readonly placeholder="Terisi otomatis sesuai akun yang login" required><div class="hint">Nama penerima mengikuti nama akun KH PAY yang sedang digunakan.</div></div>
     </div><button id="saveBtn" class="btn" type="submit">SIMPAN PEMBAYARAN</button><div id="paymentStatus" class="status"></div></form>
     <section id="receiptPanel" class="hidden">
       <div class="receipt-actions"><button type="button" class="btn" onclick="printReceipt()">Cetak Kwitansi</button><button type="button" class="btn secondary" id="downloadReceiptBtn" onclick="downloadReceiptPDF()">Download PDF</button></div>
@@ -914,6 +957,13 @@ function rupiah(n){return 'Rp '+Number(n||0).toLocaleString('id-ID');}
 
 
 let KH_TOKEN=sessionStorage.getItem('khpay_token')||'';
+let KH_CURRENT_USER=null;
+const PAYMENT_MONTHS=['Juli','Agustus','September','Oktober','November','Desember','Januari','Februari','Maret','April','Mei','Juni'];
+let paymentMonthBalances={};
+let selectedPaymentMonths=new Set();
+let paymentMonthStatusReady=false;
+let paymentMonthLookupSeq=0;
+let paymentAllocationAmounts={};
 function secureRun(){
  let success=null,failure=null;
  const runner={
@@ -933,11 +983,28 @@ function secureRun(){
  }});
  return proxy;
 }
+function accountReceiverName(){
+  return String((KH_CURRENT_USER&&KH_CURRENT_USER.nama)||(KH_CURRENT_USER&&KH_CURRENT_USER.email)||'').trim();
+}
+function applyCurrentReceiver(){
+  const field=$('penerima');
+  if(field) field.value=accountReceiverName();
+}
 function loginKH(email,password){
- return new Promise((resolve,reject)=>google.script.run.withSuccessHandler(r=>{KH_TOKEN=r.token;sessionStorage.setItem('khpay_token',KH_TOKEN);$('loggedUser').textContent='Login: '+r.user.email+' ('+r.user.role+(r.user.unit?' — '+r.user.unit:'')+')';$('loginGate').style.display='none';$('mainApp').style.display='block';applyRoleUI(r.user);resolve(r);}).withFailureHandler(reject).authLogin(email,password));
+ return new Promise((resolve,reject)=>google.script.run.withSuccessHandler(r=>{
+   KH_TOKEN=r.token;
+   KH_CURRENT_USER=r.user||null;
+   sessionStorage.setItem('khpay_token',KH_TOKEN);
+   $('loggedUser').textContent='Login: '+r.user.email+' ('+r.user.role+(r.user.unit?' — '+r.user.unit:'')+')';
+   applyCurrentReceiver();
+   $('loginGate').style.display='none';
+   $('mainApp').style.display='block';
+   applyRoleUI(r.user);
+   resolve(r);
+ }).withFailureHandler(reject).authLogin(email,password));
 }
 function changePasswordKH(){const oldP=prompt('Masukkan kata sandi saat ini:');if(oldP===null)return;const newP=prompt('Masukkan kata sandi baru (minimal 10 karakter):');if(newP===null)return;const confirmP=prompt('Ulangi kata sandi baru:');if(newP!==confirmP){alert('Ulangan kata sandi tidak sama.');return;}google.script.run.withSuccessHandler(r=>alert(r.message)).withFailureHandler(e=>alert(e.message)).authChangePassword(KH_TOKEN,oldP,newP);}
-function logoutKH(){const t=KH_TOKEN;KH_TOKEN='';sessionStorage.removeItem('khpay_token');google.script.run.authLogout(t);$('mainApp').style.display='none';$('loginGate').style.display='flex';$('loginPassword').value='';}
+function logoutKH(){const t=KH_TOKEN;KH_TOKEN='';KH_CURRENT_USER=null;sessionStorage.removeItem('khpay_token');google.script.run.authLogout(t);$('mainApp').style.display='none';$('loginGate').style.display='flex';$('loginPassword').value='';$('penerima').value='';}
 document.getElementById('loginForm').addEventListener('submit',async e=>{e.preventDefault();const b=$('loginBtn');b.disabled=true;$('loginMessage').textContent='Memeriksa akun...';try{await loginKH($('loginEmail').value,$('loginPassword').value);$('loginPassword').value='';$('loginMessage').textContent='';loadAppConfig();loadDashboard();}catch(err){$('loginMessage').textContent=err.message||String(err);}finally{b.disabled=false;}});
 
 function showPage(page){
@@ -1039,40 +1106,252 @@ function showSantriSuggestions(){
       $('idSantri').value=s.id;$('namaSantri').value=s.nama;
       $('unit').value=s.unit;$('kelas').value=s.kelas;
       box.classList.add('hidden');
+      loadPaymentMonthStatus();
     });
   });
-  box.classList.remove('hidden');
+}
+function clearPaymentMonthState(message){
+  selectedPaymentMonths.clear();
+  paymentMonthBalances={};
+  paymentAllocationAmounts={};
+  paymentMonthStatusReady=false;
+  $('bulan').value='';
+  $('monthAllocationList').innerHTML='';
+  $('nominal').value='';
+  $('monthStatusInfo').textContent=message||'Pilih santri terlebih dahulu untuk memeriksa status bulan.';
+  renderPaymentMonthPicker();
+}
+function renderPaymentMonthPicker(){
+  const box=$('bulanPicker');
+  if(!box)return;
+  if(!paymentMonthStatusReady){
+    box.innerHTML='<div class="hint">Status bulan belum dimuat. Pilih santri dan tahun pelajaran.</div>';
+    return;
+  }
+  box.innerHTML=PAYMENT_MONTHS.map(month=>{
+    const info=paymentMonthBalances[month]||{paid:0,tariff:0,remaining:0,disabled:true,status:'Tidak tersedia'};
+    const disabled=!!info.disabled;
+    const selected=selectedPaymentMonths.has(month);
+    const cls=['month-choice',disabled?'is-disabled':'',info.paid>0&&!disabled?'is-partial':'',selected?'is-selected':''].filter(Boolean).join(' ');
+    let statusText=info.status;
+    if(info.paid>0&&!disabled) statusText='Sudah dibayar '+rupiah(info.paid)+' · Sisa '+rupiah(info.remaining);
+    return `<div class="${cls}">
+      <label>
+        <input type="checkbox" value="${esc(month)}" ${selected?'checked':''} ${disabled?'disabled':''} onchange="togglePaymentMonth(this)">
+        <span class="month-choice-copy"><strong>${esc(month)}</strong><small>${esc(statusText)}</small></span>
+      </label>
+    </div>`;
+  }).join('');
+}
+function renderMonthAllocations(){
+  const wrap=$('monthAllocationList');
+  const months=PAYMENT_MONTHS.filter(month=>selectedPaymentMonths.has(month));
+  $('bulan').value=months.join(', ');
+  if(!months.length){
+    wrap.innerHTML='';
+    $('nominal').value='';
+    return;
+  }
+  wrap.innerHTML=months.map(month=>{
+    const info=paymentMonthBalances[month];
+    const max=Number(info.remaining)||0;
+    if(paymentAllocationAmounts[month]===undefined) paymentAllocationAmounts[month]=max;
+    const value=Number(paymentAllocationAmounts[month])||'';
+    return `<div class="month-allocation-row">
+      <div><strong>${esc(month)}</strong><small>Sisa tagihan bulan ini: ${rupiah(max)}. Nominal dapat disesuaikan untuk pembayaran cicilan.</small></div>
+      <input type="number" min="1" max="${max}" step="1" value="${value}" data-month-allocation="${esc(month)}" aria-label="Nominal pembayaran bulan ${esc(month)}">
+    </div>`;
+  }).join('');
+  wrap.querySelectorAll('input[data-month-allocation]').forEach(input=>{
+    input.addEventListener('input',()=>{
+      paymentAllocationAmounts[input.dataset.monthAllocation]=input.value;
+      syncPaymentTotal();
+    });
+  });
+  syncPaymentTotal();
+}
+function syncPaymentTotal(){
+  const months=PAYMENT_MONTHS.filter(month=>selectedPaymentMonths.has(month));
+  const total=months.reduce((sum,month)=>sum+(Number(paymentAllocationAmounts[month])||0),0);
+  $('nominal').value=total>0?String(total):'';
+  $('bulan').value=months.join(', ');
+  const note=months.length
+    ? 'Total '+months.length+' bulan yang dipilih: '+rupiah(total)+'. Setiap bulan dicatat pada riwayat dengan satu nomor kwitansi.'
+    : 'Pilih satu atau beberapa bulan yang belum lunas.';
+  $('monthStatusInfo').textContent=note;
+}
+function togglePaymentMonth(checkbox){
+  const month=String(checkbox.value||'');
+  const info=paymentMonthBalances[month];
+  if(!info||info.disabled){checkbox.checked=false;return;}
+  if(checkbox.checked) selectedPaymentMonths.add(month);
+  else selectedPaymentMonths.delete(month);
+  renderPaymentMonthPicker();
+  renderMonthAllocations();
+}
+function loadPaymentMonthStatus(){
+  const id=String($('idSantri').value||'').trim();
+  const year=String($('tahunPelajaran').value||'').trim();
+  const request=++paymentMonthLookupSeq;
+  selectedPaymentMonths.clear();
+  paymentMonthBalances={};
+  paymentAllocationAmounts={};
+  paymentMonthStatusReady=false;
+  $('bulan').value='';$('nominal').value='';$('monthAllocationList').innerHTML='';
+  if(!id||!year){
+    $('monthStatusInfo').textContent='Pilih santri dan tahun pelajaran untuk memeriksa status pembayaran.';
+    renderPaymentMonthPicker();
+    return;
+  }
+  $('monthStatusInfo').textContent='Memeriksa pembayaran Juli–Juni untuk '+$('namaSantri').value+'...';
+  $('bulanPicker').innerHTML='<div class="hint">Sedang memuat status pembayaran setiap bulan...</div>';
+  secureRun().withSuccessHandler(report=>{
+    if(request!==paymentMonthLookupSeq)return;
+    if(id!==String($('idSantri').value||'').trim()||year!==String($('tahunPelajaran').value||'').trim())return;
+    const student=(report.rows||[]).find(row=>String(row.id)===id);
+    if(!student){
+      $('monthStatusInfo').textContent='Status pembayaran santri tidak ditemukan. Coba pilih ulang santri.';
+      renderPaymentMonthPicker();
+      return;
+    }
+    const tariff=Number(student.tarif)||0;
+    (student.rincianBulan||[]).forEach(row=>{
+      const month=row.bulan;
+      const paid=Number(row.nominalSyahriyyah)||0;
+      const remaining=Math.max(0,tariff-paid);
+      const isFree=tariff<=0;
+      const isPaid=!isFree&&paid>=tariff;
+      paymentMonthBalances[month]={
+        paid,tariff,remaining,
+        disabled:isFree||isPaid,
+        status:isFree?'GRATIS':isPaid?'SUDAH LUNAS':paid>0?'BELUM LUNAS':'BELUM BAYAR'
+      };
+    });
+    PAYMENT_MONTHS.forEach(month=>{
+      if(!paymentMonthBalances[month]) paymentMonthBalances[month]={paid:0,tariff,remaining:tariff,disabled:tariff<=0,status:tariff<=0?'GRATIS':'BELUM BAYAR'};
+    });
+    paymentMonthStatusReady=true;
+    const paidCount=PAYMENT_MONTHS.filter(month=>paymentMonthBalances[month].disabled&&!(!paymentMonthBalances[month].tariff)).length;
+    const free=tariff<=0;
+    $('monthStatusInfo').textContent=free
+      ? 'Tarif santri tercatat GRATIS. Pemilihan bulan Syahriyyah dinonaktifkan.'
+      : 'Bulan berstatus SUDAH LUNAS tidak dapat dipilih. Bulan BELUM LUNAS tetap dapat dipilih untuk melunasi sisa tagihan.';
+    renderPaymentMonthPicker();
+  }).withFailureHandler(err=>{
+    if(request!==paymentMonthLookupSeq)return;
+    paymentMonthStatusReady=false;
+    $('monthStatusInfo').textContent='Gagal memuat status bulan: '+(err.message||err)+'. Muat ulang pilihan santri.';
+    renderPaymentMonthPicker();
+  }).getPaymentStatusReport({tahunPelajaran:year,jenis:'Pembayaran Syahriyyah'});
+}
+function collectMonthAllocations(){
+  const months=PAYMENT_MONTHS.filter(month=>selectedPaymentMonths.has(month));
+  return months.map(month=>{
+    const info=paymentMonthBalances[month];
+    const amount=Number(paymentAllocationAmounts[month]);
+    if(!info||info.disabled) throw new Error('Bulan '+month+' sudah lunas atau tidak dapat dibayar.');
+    if(!Number.isFinite(amount)||amount<=0) throw new Error('Isi nominal pembayaran untuk bulan '+month+'.');
+    if(amount>info.remaining) throw new Error('Nominal bulan '+month+' melebihi sisa tagihan '+rupiah(info.remaining)+'.');
+    return {bulan:month,nominal:amount};
+  });
 }
 function findSantri(){
   const key=$('identitas').value.trim().toLowerCase();
+  const previousId=String($('idSantri').value||'');
   const s=santriAktif.find(x=>String(x.id).toLowerCase()===key||String(x.nama).toLowerCase()===key);
   $('idSantri').value=s?s.id:'';$('namaSantri').value=s?s.nama:'';
   $('unit').value=s?s.unit:'';$('kelas').value=s?s.kelas:'';
   showSantriSuggestions();
+  if(s&&String(s.id)!==previousId){
+    loadPaymentMonthStatus();
+  }else if(!s&&previousId){
+    paymentMonthLookupSeq++;
+    clearPaymentMonthState('Pilih santri yang sesuai dari daftar untuk melihat bulan yang masih dapat dibayar.');
+  }
 }
 function updateJenis(){
-  const sy=$('jenisPembayaran').value==='Pembayaran Syahriyyah';
-  const other=$('jenisPembayaran').value==='Lainnya';
-  $('bulanField').classList.toggle('hidden',!sy);$('bulan').required=sy;if(!sy)$('bulan').value='';
-  $('keteranganField').classList.toggle('hidden',!other);$('keterangan').required=other;if(!other)$('keterangan').value='';
+  const type=$('jenisPembayaran').value;
+  const sy=type==='Pembayaran Syahriyyah';
+  const other=type==='Lainnya';
+  $('bulanField').classList.toggle('hidden',!sy);
+  $('keteranganField').classList.toggle('hidden',!other);
+  $('keterangan').required=other;
+  $('nominal').readOnly=sy;
+  $('nominal').placeholder=sy?'Total akan dihitung dari rincian tiap bulan':'Contoh: 150000';
+  $('nominal').required=!sy;
+  if(!sy){
+    selectedPaymentMonths.clear();
+    paymentAllocationAmounts={};
+    $('bulan').value='';
+    $('monthAllocationList').innerHTML='';
+    if(type==='Lainnya') $('nominal').value='';
+  }else if($('idSantri').value){
+    loadPaymentMonthStatus();
+  }
 }
-$('identitas').addEventListener('input',findSantri);$('identitas').addEventListener('change',findSantri);
+function updatePaymentReceiver(){
+  applyCurrentReceiver();
+}
+$('identitas').addEventListener('input',findSantri);
+$('identitas').addEventListener('change',findSantri);
 $('identitas').addEventListener('focus',showSantriSuggestions);
 $('jenisPembayaran').addEventListener('change',updateJenis);
+$('tahunPelajaran').addEventListener('change',()=>{if($('idSantri').value&&$('jenisPembayaran').value==='Pembayaran Syahriyyah')loadPaymentMonthStatus();});
 $('paymentForm').addEventListener('submit',e=>{
-  e.preventDefault();findSantri();
+  e.preventDefault();
+  findSantri();
   if(!$('idSantri').value){$('paymentStatus').textContent='Pilih ID atau nama santri yang cocok dari saran.';return;}
-  const d={tanggal:$('tanggal').value,identitas:$('identitas').value,jenisPembayaran:$('jenisPembayaran').value,tahunPelajaran:$('tahunPelajaran').value,bulan:$('bulan').value,keterangan:$('keterangan').value,nominal:$('nominal').value,metode:$('metode').value,penerima:$('penerima').value};
-  $('saveBtn').disabled=true;$('paymentStatus').textContent='Menyimpan pembayaran...';
-  secureRun().withSuccessHandler(r=>{
-    $('paymentStatus').textContent=r.jenisPembayaran==='Pembayaran Syahriyyah'
-      ? `${r.message}\n${r.santri} — ${r.bulan}, Tahun Pelajaran ${r.tahunPelajaran}.` + (r.totalBulan===null?'':' Total tercatat bulan ini: '+rupiah(r.totalBulan))
-      : `${r.message}\n${r.santri} — ${r.jenisPembayaran}.`;
-    renderReceipt(d,r);
-  $('paymentForm').reset();['idSantri','namaSantri','unit','kelas'].forEach(id=>$(id).value='');
-    $('tanggal').value=new Date().toISOString().slice(0,10);updateJenis();$('saveBtn').disabled=false;
+  if(!accountReceiverName()){$('paymentStatus').textContent='Nama akun penerima tidak ditemukan. Silakan login ulang.';return;}
+
+  const isSyahriyyah=$('jenisPembayaran').value==='Pembayaran Syahriyyah';
+  let allocations=[];
+  let paymentTotal=Number($('nominal').value)||0;
+  if(isSyahriyyah){
+    if(!paymentMonthStatusReady){$('paymentStatus').textContent='Status pembayaran bulan belum siap. Tunggu pemuatan atau pilih ulang santri.';return;}
+    try{allocations=collectMonthAllocations();}
+    catch(error){$('paymentStatus').textContent=error.message;return;}
+    if(!allocations.length){$('paymentStatus').textContent='Pilih minimal satu bulan Syahriyyah yang belum lunas.';return;}
+    paymentTotal=allocations.reduce((sum,item)=>sum+item.nominal,0);
+  }else if(!Number.isFinite(paymentTotal)||paymentTotal<=0){
+    $('paymentStatus').textContent='Nominal pembayaran harus lebih dari 0.';return;
+  }
+
+  const d={
+    tanggal:$('tanggal').value,
+    identitas:$('identitas').value,
+    jenisPembayaran:$('jenisPembayaran').value,
+    tahunPelajaran:$('tahunPelajaran').value,
+    bulan:isSyahriyyah?allocations.map(item=>item.bulan).join(', '):'',
+    rincianBulan:allocations,
+    keterangan:$('keterangan').value,
+    nominal:paymentTotal,
+    metode:$('metode').value,
+    penerima:accountReceiverName()
+  };
+  if(!d.tanggal||!d.metode||!d.tahunPelajaran||(!isSyahriyyah&&!d.keterangan&&d.jenisPembayaran==='Lainnya')){
+    $('paymentStatus').textContent='Lengkapi tanggal, tahun pelajaran, metode, dan keterangan yang diwajibkan.';return;
+  }
+
+  $('saveBtn').disabled=true;
+  $('paymentStatus').textContent='Menyimpan pembayaran...';
+  secureRun().withSuccessHandler(result=>{
+    $('paymentStatus').textContent=isSyahriyyah
+      ? `${result.message}\n${result.santri} — ${result.bulan}, Tahun Pelajaran ${result.tahunPelajaran}.\nTotal: ${rupiah(result.totalNominal||paymentTotal)}`
+      : `${result.message}\n${result.santri} — ${result.jenisPembayaran}.`;
+    renderReceipt(d,result);
+    $('paymentForm').reset();
+    ['idSantri','namaSantri','unit','kelas'].forEach(id=>$(id).value='');
+    $('tanggal').value=new Date().toISOString().slice(0,10);
+    clearPaymentMonthState('Pilih santri terlebih dahulu untuk memeriksa status bulan.');
+    updateJenis();
+    applyCurrentReceiver();
+    $('saveBtn').disabled=false;
     loadSantriForPayment();
-  }).withFailureHandler(err=>{$('paymentStatus').textContent='Gagal menyimpan: '+err.message;$('saveBtn').disabled=false;}).savePayment(d);
+  }).withFailureHandler(err=>{
+    $('paymentStatus').textContent='Gagal menyimpan: '+(err.message||err);
+    $('saveBtn').disabled=false;
+    if(isSyahriyyah&&$('idSantri').value)loadPaymentMonthStatus();
+  }).savePayment(d);
 });
 
 
@@ -1163,7 +1442,8 @@ function renderReceipt(d,r){
     ['Nama Santri',r.santri||d.identitas],['ID Santri',$('idSantri').value],
     ['Unit / Kelas',[$('unit').value,$('kelas').value].filter(Boolean).join(' / ')||'-'],
     ['Jenis Pembayaran',d.jenisPembayaran],['Tahun Pelajaran',d.tahunPelajaran||'-'],
-    ['Bulan',d.jenisPembayaran==='Pembayaran Syahriyyah'?d.bulan:'-'],
+    ['Bulan',d.jenisPembayaran==='Pembayaran Syahriyyah'?(d.bulan||'-'):'-'],
+    ...(d.jenisPembayaran==='Pembayaran Syahriyyah'&&Array.isArray(d.rincianBulan)&&d.rincianBulan.length?[['Rincian Pembayaran',d.rincianBulan.map(x=>x.bulan+': '+rupiah(x.nominal)).join(' | ')]]:[]),
     ['Keterangan',d.keterangan||'-'],['Tanggal Pembayaran',dateText],
     ['Metode Pembayaran',d.metode||'-'],['Diterima oleh',d.penerima||'-']
   ];
