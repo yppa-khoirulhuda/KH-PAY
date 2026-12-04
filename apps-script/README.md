@@ -43,6 +43,8 @@ Aturan perhitungan:
 - Nominal ditampilkan dengan pemisah ribuan Indonesia, misalnya `100.000`, tetapi dikirim ke backend sebagai angka.
 - Nama penerima mengikuti sesi login yang tervalidasi.
 - Backend memeriksa sisa tagihan di dalam Script Lock sebelum menyimpan.
+- Menu Edit Pembayaran menyediakan Edit dan Hapus untuk satu baris/rincian transaksi. Penghapusan meminta konfirmasi, mengurangi kembali rekap Syahriyyah tahun aktif bila relevan, menyelaraskan Rekap Pembayaran Lainnya, dan mencatat detail yang dihapus pada sheet Audit Hapus Pembayaran.
+- Jika satu kwitansi terdiri dari beberapa rincian, Hapus hanya menghapus rincian yang dipilih; rincian lain pada nomor kwitansi yang sama tetap tersimpan.
 
 ## Cara menerapkan ke Google Apps Script
 Gunakan kedua file dari branch dan commit yang sama:
