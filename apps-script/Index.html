@@ -765,11 +765,20 @@
     #pagePembayaran label{margin:0 0 8px;color:#365342;font-size:12px;font-weight:800;letter-spacing:.015em}
     #pagePembayaran input:not([type="hidden"]),#pagePembayaran select{min-height:48px;padding:12px 14px;border:1px solid #d5e1d8;border-radius:12px;background:#fff;color:#1e3829;font-size:14px;box-shadow:0 2px 5px rgba(22,65,42,.025)}
     #pagePembayaran input:not([type="hidden"]):focus,#pagePembayaran select:focus{border-color:#6da17b;box-shadow:0 0 0 4px rgba(33,134,83,.10)}
-    #pagePembayaran input[readonly]{background:#f1f6f2;color:#456251;border-color:#dce8df;font-weight:650;cursor:default}
+    #pagePembayaran input[readonly]{background:#e8f4eb;color:#205d39;border-color:#bcd7c3;font-weight:750;cursor:default;box-shadow:inset 0 1px 2px rgba(22,83,49,.035)}
+    #pagePembayaran .student-info-field{background:linear-gradient(145deg,#f1f8f3,#e9f4ec);border-color:#cfe2d3}
+    #pagePembayaran .student-info-field label{color:#2d6b43}
+    #pagePembayaran .student-info-field input[readonly]{background:#e3f1e6;border-color:#c4ddca;color:#1b5b36}
+    #pagePembayaran #tahunPembayaranField{background:linear-gradient(145deg,#f1f8f3,#e9f4ec);border-color:#cfe2d3}
+    #pagePembayaran #tahunPelajaran{background:#e3f1e6;border-color:#c4ddca;color:#1b5b36}
+    #pagePembayaran .payment-receiver-field{background:#f0f7f2;border-color:#cfe2d3}
+    #pagePembayaran #penerima{background:#e3f1e6;border-color:#c4ddca;color:#1b5b36}
     #pagePembayaran .hint{color:#7a8980;font-size:11px;line-height:1.55}
-    #pagePembayaran #santriSearchField{padding:15px 16px 14px;border:1px solid #d8e9dc;border-radius:16px;background:linear-gradient(145deg,#f6fbf7,#eef6f0);box-shadow:inset 0 1px 0 rgba(255,255,255,.85)}
-    #pagePembayaran #santriSearchField>label{color:#185638;font-size:12px}
-    #pagePembayaran #identitas{border:1px solid #b9d1bf;background:#fff;font-weight:650}
+    #pagePembayaran #santriSearchField{padding:16px 17px 15px;border:1px solid #9fc5a9;border-left:5px solid #176b42;border-radius:16px;background:linear-gradient(135deg,#e8f5eb 0%,#f5faf6 100%);box-shadow:0 5px 16px rgba(23,107,66,.08),inset 0 1px 0 rgba(255,255,255,.9)}
+    #pagePembayaran #santriSearchField>label{color:#145b35;font-size:13px;font-weight:850}
+    #pagePembayaran #identitas{border:1.5px solid #79ad87;background:#fff;font-weight:750;color:#174f31;min-height:52px;box-shadow:0 2px 7px rgba(23,107,66,.07)}
+    #pagePembayaran #identitas::placeholder{color:#8a9d90}
+    #pagePembayaran #identitas:focus{border-color:#176b42;box-shadow:0 0 0 4px rgba(23,107,66,.14)}
     #pagePembayaran #santriLoadInfo{display:block;margin-top:8px}
     #pagePembayaran #santriSearchField>.actions{margin-top:9px!important}
     #pagePembayaran .student-info-field{padding:12px 13px!important;border:1px solid #e3ece5;border-radius:14px;background:#fbfdfb}
@@ -794,6 +803,36 @@
     #pagePembayaran #paymentStatus:not(:empty){padding:13px 15px;border:1px solid #d9e8dc;border-radius:12px;background:#f3f8f4;color:#28533a}
     #pagePembayaran #receiptPanel{margin-top:20px;padding-top:18px;border-top:1px solid #e7eee8}
     #pagePembayaran .receipt-actions{margin-bottom:14px}
+
+    /* Payment month status colors: paid = green, unpaid = red */
+    #pagePembayaran .month-choice.is-paid{
+      border-color:#9bc9a7;background:linear-gradient(145deg,#e5f4e9,#f2faf4);
+      box-shadow:inset 0 0 0 1px rgba(35,120,65,.05);
+    }
+    #pagePembayaran .month-choice.is-paid strong{color:#176b42}
+    #pagePembayaran .month-choice.is-paid small{color:#287746;font-weight:750}
+    #pagePembayaran .month-choice.is-paid input{accent-color:#23834d}
+    #pagePembayaran .month-choice.is-unpaid{
+      border-color:#e3b4ae;background:linear-gradient(145deg,#fff0ee,#fff8f7);
+    }
+    #pagePembayaran .month-choice.is-unpaid strong{color:#9d332c}
+    #pagePembayaran .month-choice.is-unpaid small{color:#b0443b;font-weight:700}
+    #pagePembayaran .month-choice.is-unpaid input{accent-color:#ba443a}
+    #pagePembayaran .month-choice.is-unpaid:not(.is-disabled):hover{
+      border-color:#cf8178;background:#ffe9e6;box-shadow:0 5px 12px rgba(166,55,47,.08);
+    }
+    #pagePembayaran .month-choice.is-selected{
+      border-color:#176b42;background:linear-gradient(145deg,#dff1e4,#edf8f0);
+      box-shadow:inset 0 0 0 1px #176b42,0 5px 13px rgba(23,107,66,.08);
+    }
+    #pagePembayaran .month-choice.is-selected strong,
+    #pagePembayaran .month-choice.is-selected small{color:#145b35}
+    #pagePembayaran .month-choice.is-free{
+      border-color:#cbded0;background:#f0f5f1;
+    }
+    #pagePembayaran .month-choice.is-free strong{color:#42604d}
+    #pagePembayaran .month-choice.is-free small{color:#62796a;font-weight:750}
+
     @media(max-width:760px){
       #pagePembayaran{padding:18px}
       #pagePembayaran #paymentForm>.grid{grid-template-columns:1fr;gap:0}
@@ -1293,7 +1332,11 @@ function renderPaymentMonthPicker(){
     const info=paymentMonthBalances[month]||{paid:0,tariff:0,remaining:0,disabled:true,status:'Tidak tersedia'};
     const disabled=!!info.disabled;
     const selected=selectedPaymentMonths.has(month);
-    const cls=['month-choice',disabled?'is-disabled':'',info.paid>0&&!disabled?'is-partial':'',selected?'is-selected':''].filter(Boolean).join(' ');
+    const status=String(info.status||'').toUpperCase();
+    const isPaid=status==='SUDAH LUNAS'||status==='LUNAS';
+    const isFree=status==='GRATIS';
+    const isUnpaid=status==='BELUM BAYAR'||status==='BELUM LUNAS';
+    const cls=['month-choice',disabled?'is-disabled':'',isPaid?'is-paid':'',isFree?'is-free':'',isUnpaid?'is-unpaid':'',selected?'is-selected':''].filter(Boolean).join(' ');
     let statusText=info.status;
     if(info.paid>0&&!disabled) statusText='Sudah dibayar '+rupiah(info.paid)+' · Sisa '+rupiah(info.remaining);
     return `<div class="${cls}">
