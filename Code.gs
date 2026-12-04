@@ -1165,7 +1165,7 @@ function getPaymentStatusReport_(filters) {
       paidAmount = otherPaid;
       status = paidAmount > 0 ? 'Ada Pembayaran' : 'Belum Ada Pembayaran';
     } else {
-      const allPaid = syahriyyahPaid + otherPaid;
+      const allPaid = (Number(item.byMonth[assessmentMonth]) || 0) + otherPaid;
       paidAmount = allPaid;
       status = paidAmount > 0 ? 'Ada Pembayaran' : 'Belum Ada Pembayaran';
     }
