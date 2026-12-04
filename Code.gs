@@ -33,7 +33,7 @@ const API_ACTIONS = {
   savePayment: savePayment_, importLegacyMonthlyPayments: importLegacyMonthlyPayments_,
   getDashboardData: getDashboardData_, getReportData: getReportData_,
   getPaymentStatusReport: getPaymentStatusReport_, getStudentUnpaidAcademicYear: getStudentUnpaidAcademicYear_, getEditablePayments: getEditablePayments_,
-  updatePayment: updatePayment_
+  updatePayment: updatePayment_, deletePayment: deletePayment_
 };
 function getUserSheet_(){
   const ss=getSpreadsheet_(); let sh=ss.getSheetByName(USER_SHEET);
@@ -169,15 +169,15 @@ function apiCall(token,action,args){
   const financeRoles=['Admin Utama','Admin Yayasan','Bendahara'];
   const unitReadRoles=['Kepala Unit','Operator Unit'];
   const unitWriteRoles=['Operator Unit'];
-  const financeActions=['getAppConfig','getSantriList','getStudentDirectory','getDashboardData','getReportData','getPaymentStatusReport','getStudentUnpaidAcademicYear','getEditablePayments','savePayment','updatePayment'];
-  const unitActions=['getAppConfig','getSantriList','getStudentDirectory','getDashboardData','getReportData','getPaymentStatusReport','getStudentUnpaidAcademicYear','getEditablePayments','addSantri','updateSantri','setSantriStatus','savePayment','updatePayment'];
+  const financeActions=['getAppConfig','getSantriList','getStudentDirectory','getDashboardData','getReportData','getPaymentStatusReport','getStudentUnpaidAcademicYear','getEditablePayments','savePayment','updatePayment','deletePayment'];
+  const unitActions=['getAppConfig','getSantriList','getStudentDirectory','getDashboardData','getReportData','getPaymentStatusReport','getStudentUnpaidAcademicYear','getEditablePayments','addSantri','updateSantri','setSantriStatus','savePayment','updatePayment','deletePayment'];
   if(adminRoles.includes(user.role)) {
     // Admin Yayasan dapat mengelola operasional, tetapi pengelolaan akun hanya Admin Utama.
   } else if(user.role==='Bendahara') {
     if(!financeActions.includes(action)) throw new Error('Peran Bendahara tidak memiliki izin untuk menu ini.');
   } else if(unitReadRoles.includes(user.role)) {
     if(!unitActions.includes(action)) throw new Error('Peran '+user.role+' tidak memiliki izin untuk menu ini.');
-    if(user.role==='Kepala Unit' && ['addSantri','updateSantri','setSantriStatus','savePayment','updatePayment'].includes(action)) {
+    if(user.role==='Kepala Unit' && ['addSantri','updateSantri','setSantriStatus','savePayment','updatePayment','deletePayment'].includes(action)) {
       throw new Error('Kepala Unit memiliki akses baca dan pemantauan. Perubahan data dilakukan Operator Unit.');
     }
     if(!user.unit || !UNITS.includes(user.unit)) throw new Error('Unit akun belum diatur. Hubungi Admin Utama.');
@@ -220,6 +220,13 @@ function apiCall(token,action,args){
       const key=String(args[0].identitas||'').trim().toLowerCase();
       const student=getAllSantri_().find(s=>s.id.toLowerCase()===key||s.nama.toLowerCase()===key);
       if(!student||student.unit!==user.unit) throw new Error('Santri tujuan berada di luar unit akun.');
+    }
+    if(action==='deletePayment'){
+      const row=Number(args[0]&&args[0].row);
+      const log=getSpreadsheet_().getSheetByName(TRANSACTION_SHEET);
+      if(!log||!Number.isInteger(row)||row<2||row>log.getLastRow()) throw new Error('Transaksi tidak ditemukan.');
+      const old=log.getRange(row,1,1,14).getValues()[0];
+      if(String(old[4]||'')!==user.unit) throw new Error('Transaksi di luar unit akun tidak dapat dihapus.');
     }
   }
   const fn=API_ACTIONS[action]; if(!fn) throw new Error('Aksi tidak diizinkan.');
@@ -1246,9 +1253,12 @@ function getEditablePayments_() {
   const log = ensureTransactionSheet_(getSpreadsheet_());
   const last = log.getLastRow();
   if (last < 2) return [];
-  const values = log.getRange(2, 1, last - 1, 13).getValues();
+  const values = log.getRange(2, 1, last - 1, 14).getValues();
   return values.map((r, i) => ({
     row: i + 2,
+    waktuInput: r[0] instanceof Date
+      ? Utilities.formatDate(r[0], Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm:ss')
+      : String(r[0] || ''),
     tanggal: dateForInput_(r[1]),
     tanggalTampil: r[1] instanceof Date
       ? Utilities.formatDate(r[1], Session.getScriptTimeZone(), 'dd/MM/yyyy')
@@ -1261,9 +1271,10 @@ function getEditablePayments_() {
     nominal: Number(r[7]) || 0,
     metode: String(r[8] || ''),
     penerima: String(r[9] || ''),
-    jenisPembayaran: String(r[10] || 'Pembayaran Syahriyyah'),
+    jenisPembayaran: String(r[10] || (MONTH_COLUMNS[String(r[6] || '').trim()] ? 'Pembayaran Syahriyyah' : 'Lainnya')),
     keterangan: String(r[11] || ''),
-    tahunPelajaran: String(r[12] || '')
+    tahunPelajaran: String(r[12] || ''),
+    nomorKwitansi: String(r[13] || '')
   })).reverse();
 }
 
@@ -1349,6 +1360,149 @@ function updatePayment_(data) {
     log.getRange(row, 8).setNumberFormat('"Rp" #,##0');
 
     return {ok:true, message:'Perubahan pembayaran berhasil disimpan. Rekap Syahriyyah dan catatan audit telah diperbarui.'};
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
+ * Menghapus satu rincian transaksi dari Riwayat Pembayaran.
+ * Jika satu nomor kwitansi berisi beberapa rincian, rincian lain tetap tersimpan.
+ * Rekap Syahriyyah dan Rekap Pembayaran Lainnya diselaraskan dengan penghapusan.
+ */
+function deletePayment_(data) {
+  const row = Number(data && data.row);
+  const expected = data && data.expected;
+  if (!Number.isInteger(row) || row < 2) throw new Error('Transaksi yang akan dihapus tidak valid.');
+  if (!expected || typeof expected !== 'object') throw new Error('Data verifikasi transaksi tidak tersedia.');
+
+  const ss = getSpreadsheet_();
+  const log = ensureTransactionSheet_(ss);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+
+  let sourceCell = null;
+  let sourceBefore;
+  let rowDeleted = false;
+  let oldRecord = null;
+  let recapNeedsSync = false;
+
+  try {
+    if (row > log.getLastRow()) throw new Error('Transaksi tidak ditemukan. Muat ulang daftar transaksi.');
+
+    const old = log.getRange(row, 1, 1, 14).getValues()[0];
+    oldRecord = old.slice();
+    const oldId = String(old[2] || '').trim();
+    const oldName = String(old[3] || '').trim();
+    const oldUnit = String(old[4] || '').trim();
+    const oldMonth = String(old[6] || '').trim();
+    const oldAmount = Number(old[7]) || 0;
+    const oldType = String(old[10] || (MONTH_COLUMNS[oldMonth] ? 'Pembayaran Syahriyyah' : 'Lainnya')).trim();
+    const oldDescription = String(old[11] || '').trim();
+    const storedYear = String(old[12] || '').trim();
+    const oldYear = storedYear || getDefaultAcademicYear_();
+    const oldReceipt = String(old[13] || '').trim();
+    const oldDate = dateForInput_(old[1]);
+    const oldInputTime = old[0] instanceof Date
+      ? Utilities.formatDate(old[0], Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm:ss')
+      : String(old[0] || '');
+
+    // Verifikasi snapshot agar daftar lama tidak dapat menghapus baris lain setelah
+    // ada transaksi yang disisipkan/dihapus oleh pengguna lain.
+    const checks = [
+      ['waktuInput', oldInputTime], ['tanggal', oldDate], ['idSantri', oldId],
+      ['nominal', oldAmount], ['jenisPembayaran', oldType], ['bulan', oldMonth],
+      ['keterangan', oldDescription], ['tahunPelajaran', storedYear],
+      ['nomorKwitansi', oldReceipt]
+    ];
+    checks.forEach(([key, actual]) => {
+      if (Object.prototype.hasOwnProperty.call(expected, key) &&
+          String(expected[key] == null ? '' : expected[key]) !== String(actual == null ? '' : actual)) {
+        throw new Error('Daftar transaksi sudah berubah. Muat ulang daftar, lalu coba hapus kembali.');
+      }
+    });
+
+    const defaultYear = getDefaultAcademicYear_();
+    if (oldType === 'Pembayaran Syahriyyah' && oldYear === defaultYear && MONTH_COLUMNS[oldMonth]) {
+      const students = getAllSantri_();
+      const oldStudent = students.find(s => String(s.id) === oldId) ||
+        students.find(s => String(s.nama || '').toLowerCase() === oldName.toLowerCase());
+      if (!oldStudent) throw new Error('Data santri asal tidak ditemukan. Penghapusan dibatalkan agar rekap tidak berubah keliru.');
+      const source = getSourceSheet_();
+      sourceCell = source.getRange(oldStudent.row, MONTH_COLUMNS[oldMonth]);
+      sourceBefore = sourceCell.getValue();
+      const current = Number(String(sourceBefore || 0).replace(/[^0-9.-]/g, '')) || 0;
+      sourceCell.setValue(Math.max(0, current - oldAmount));
+    }
+
+    if (oldType === 'Lainnya') recapNeedsSync = !!ss.getSheetByName(OTHER_PAYMENT_SHEET);
+
+    // Hapus hanya satu baris/rincian yang dipilih.
+    log.deleteRow(row);
+    rowDeleted = true;
+
+    if (recapNeedsSync) {
+      const recap = ss.getSheetByName(OTHER_PAYMENT_SHEET);
+      const lastLogRow = log.getLastRow();
+      const remainingOtherRows = lastLogRow >= 2
+        ? log.getRange(2, 1, lastLogRow - 1, 14).getValues()
+            .filter(r => String(r[10] || (String(r[6] || '').trim() ? 'Pembayaran Syahriyyah' : 'Lainnya')).trim() === 'Lainnya')
+            .map(r => [r[1], r[2], r[3], r[4], r[5], r[11], Number(r[7]) || 0, r[8], r[9], r[13] || ''])
+        : [];
+      if (recap.getLastRow() >= 5) recap.getRange(5, 1, recap.getLastRow() - 4, 10).clearContent();
+      if (remainingOtherRows.length) recap.getRange(5, 1, remainingOtherRows.length, 10).setValues(remainingOtherRows);
+      formatOtherPaymentSheet_(recap);
+    }
+
+    // Audit menyimpan detail transaksi yang dihapus untuk keperluan pemeriksaan.
+    let audit = ss.getSheetByName('Audit Hapus Pembayaran');
+    if (!audit) {
+      audit = ss.insertSheet('Audit Hapus Pembayaran');
+      audit.appendRow([
+        'Waktu Hapus','Baris Asal','Waktu Input','Tanggal Pembayaran','ID Santri',
+        'Nama Santri','Unit Pendidikan','Kelas','Bulan','Nominal','Metode',
+        'Penerima','Jenis Pembayaran','Keterangan','Tahun Pelajaran','Nomor Kwitansi','Penghapus'
+      ]);
+      audit.setFrozenRows(1);
+    }
+    audit.appendRow([
+      new Date(), row, old[0], old[1], oldId, oldName, oldUnit, old[5],
+      oldMonth, oldAmount, old[8], old[9], oldType, oldDescription,
+      storedYear, oldReceipt, Session.getActiveUser().getEmail() || 'Pengguna aplikasi'
+    ]);
+
+    return {
+      ok: true,
+      message: oldReceipt
+        ? 'Satu rincian pembayaran berhasil dihapus dari kwitansi ' + oldReceipt + '. Rincian lain pada kwitansi yang sama tetap tersimpan.'
+        : 'Satu rincian pembayaran berhasil dihapus.',
+      nomorKwitansi: oldReceipt
+    };
+  } catch (error) {
+    if (rowDeleted && oldRecord) {
+      try {
+        log.insertRowBefore(row);
+        log.getRange(row, 1, 1, 14).setValues([oldRecord]);
+      } catch (restoreLogError) {}
+    }
+    if (sourceCell) {
+      try { sourceCell.setValue(sourceBefore); } catch (restoreSourceError) {}
+    }
+    if (rowDeleted && recapNeedsSync) {
+      try {
+        const recap = ss.getSheetByName(OTHER_PAYMENT_SHEET);
+        const lastLogRow = log.getLastRow();
+        const remainingOtherRows = lastLogRow >= 2
+          ? log.getRange(2, 1, lastLogRow - 1, 14).getValues()
+              .filter(r => String(r[10] || (String(r[6] || '').trim() ? 'Pembayaran Syahriyyah' : 'Lainnya')).trim() === 'Lainnya')
+              .map(r => [r[1], r[2], r[3], r[4], r[5], r[11], Number(r[7]) || 0, r[8], r[9], r[13] || ''])
+          : [];
+        if (recap && recap.getLastRow() >= 5) recap.getRange(5, 1, recap.getLastRow() - 4, 10).clearContent();
+        if (recap && remainingOtherRows.length) recap.getRange(5, 1, remainingOtherRows.length, 10).setValues(remainingOtherRows);
+        if (recap) formatOtherPaymentSheet_(recap);
+      } catch (restoreRecapError) {}
+    }
+    throw error;
   } finally {
     lock.releaseLock();
   }
