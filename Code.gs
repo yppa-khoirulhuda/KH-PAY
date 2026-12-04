@@ -138,12 +138,12 @@ function unitCheck_(user,studentId){
 function getDashboardDataForUnit_(unit){
   const students=getAllSantri_().filter(s=>s.unit===unit);
   const ss=getSpreadsheet_(), log=ss.getSheetByName(TRANSACTION_SHEET);
-  const rows=log&&log.getLastRow()>=2?log.getRange(2,1,log.getLastRow()-1,13).getValues().filter(r=>String(r[4]||'')===unit):[];
+  const rows=log&&log.getLastRow()>=2?log.getRange(2,1,log.getLastRow()-1,14).getValues().filter(r=>String(r[4]||'')===unit):[];
   const totalPenerimaan=rows.reduce((sum,r)=>sum+(Number(r[7])||0),0);
   return {
     totalSantri:students.filter(s=>s.status.toLowerCase()==='aktif').length,
     totalNonaktif:students.filter(s=>s.status.toLowerCase()!=='aktif').length,
-    totalTransaksi:rows.length,totalPenerimaan,
+    totalTransaksi:countUniqueReceipts_(rows),totalPenerimaan,
     syahriyyah:rows.filter(r=>String(r[10]||'')==='Pembayaran Syahriyyah').reduce((sum,r)=>sum+(Number(r[7])||0),0),
     lainnya:rows.filter(r=>String(r[10]||'')==='Lainnya').reduce((sum,r)=>sum+(Number(r[7])||0),0)
   };
@@ -706,12 +706,21 @@ function importLegacyMonthlyPayments_() {
   }
 }
 
+function countUniqueReceipts_(rows) {
+  const unique = new Set();
+  (rows || []).forEach((row, index) => {
+    const receipt = String(row[13] || '').trim();
+    unique.add(receipt || ('ROW-' + index));
+  });
+  return unique.size;
+}
+
 function getDashboardData_() {
   const students = getAllSantri_();
   const ss = getSpreadsheet_();
   const log = ss.getSheetByName(TRANSACTION_SHEET);
   let rows = [];
-  if (log && log.getLastRow() >= 2) rows = log.getRange(2, 1, log.getLastRow() - 1, 13).getValues();
+  if (log && log.getLastRow() >= 2) rows = log.getRange(2, 1, log.getLastRow() - 1, 14).getValues();
 
   const totalPenerimaan = rows.reduce((sum, r) => sum + (Number(r[7]) || 0), 0);
   const syahriyyah = rows.filter(r => String(r[10] || '') === 'Pembayaran Syahriyyah')
@@ -721,23 +730,27 @@ function getDashboardData_() {
   const tz = Session.getScriptTimeZone();
   const todayKey = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
   const monthKey = Utilities.formatDate(new Date(), tz, 'yyyy-MM');
-  let penerimaanHariIni = 0, transaksiHariIni = 0, penerimaanBulanIni = 0, transaksiBulanIni = 0;
-  rows.forEach(r => {
+  let penerimaanHariIni = 0, penerimaanBulanIni = 0;
+  const receiptsToday = new Set();
+  const receiptsThisMonth = new Set();
+  rows.forEach((r, index) => {
     const rawDate = r[1];
     const dateKey = rawDate instanceof Date && !isNaN(rawDate)
       ? Utilities.formatDate(rawDate, tz, 'yyyy-MM-dd')
       : String(rawDate || '').trim().slice(0, 10);
     const amount = Number(r[7]) || 0;
-    if (dateKey === todayKey) { penerimaanHariIni += amount; transaksiHariIni++; }
-    if (dateKey.slice(0, 7) === monthKey) { penerimaanBulanIni += amount; transaksiBulanIni++; }
+    const receiptKey = String(r[13] || '').trim() || ('ROW-' + index);
+    if (dateKey === todayKey) { penerimaanHariIni += amount; receiptsToday.add(receiptKey); }
+    if (dateKey.slice(0, 7) === monthKey) { penerimaanBulanIni += amount; receiptsThisMonth.add(receiptKey); }
   });
 
   return {
     totalSantri: students.filter(s => s.status.toLowerCase() === 'aktif').length,
     totalNonaktif: students.filter(s => s.status.toLowerCase() !== 'aktif').length,
-    totalTransaksi: rows.length,
+    totalTransaksi: countUniqueReceipts_(rows),
     totalPenerimaan, syahriyyah, lainnya,
-    penerimaanHariIni, transaksiHariIni, penerimaanBulanIni, transaksiBulanIni
+    penerimaanHariIni, transaksiHariIni: receiptsToday.size,
+    penerimaanBulanIni, transaksiBulanIni: receiptsThisMonth.size
   };
 }
 
@@ -784,7 +797,7 @@ function getReportData_(filters) {
   return {
     rows,
     total: rows.reduce((sum, r) => sum + r.nominal, 0),
-    count: rows.length
+    count: countUniqueReceipts_(rows)
   };
 }
 
