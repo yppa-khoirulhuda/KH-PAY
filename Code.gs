@@ -383,7 +383,6 @@ function ensureTransactionSheet_(ss) {
 
 function getOrCreateOtherPaymentSheet_(ss, log) {
   let recap = ss.getSheetByName(OTHER_PAYMENT_SHEET);
-  if (recap) return recap;
 
   if (!recap) {
     recap = ss.insertSheet(OTHER_PAYMENT_SHEET);
