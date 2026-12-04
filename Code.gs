@@ -770,6 +770,7 @@ function savePayment_(data) {
   if (!data) throw new Error('Data pembayaran kosong.');
   const jenis = String(data.jenisPembayaran || '').trim();
   const isLainnya = jenis === 'Lainnya';
+  const isSyahriyyah = jenis === 'Pembayaran Syahriyyah';
   const tahunPelajaran = String(data.tahunPelajaran || '').trim();
   const keterangan = String(data.keterangan || '').trim();
 
@@ -800,7 +801,6 @@ function savePayment_(data) {
   }
 
   const isMonthly = !isLainnya && paymentType.skema === 'Bulanan';
-  const isSyahriyyah = !isLainnya && paymentType.nama === 'Pembayaran Syahriyyah';
   const tariffInfo = !isLainnya
     ? getEffectiveStudentPaymentRate_(santri, paymentType, tahunPelajaran)
     : null;
