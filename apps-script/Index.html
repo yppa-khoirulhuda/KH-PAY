@@ -1793,7 +1793,8 @@ function loadAppConfig(){
   secureRun().withSuccessHandler(cfg=>{
     appConfig=cfg||{years:[],defaultYear:''};
     const opts=(appConfig.years||[]).map(y=>`<option value="${esc(y)}">${esc(y)}</option>`).join('');
-    $('tahunPelajaran').value=appConfig.defaultYear||'';
+    $('tahunPelajaran').value='';
+    $('tahunPelajaranInfo').textContent='Pilih santri untuk mencari tahun pelajaran yang masih memiliki tunggakan.';
     $('filterTahun').innerHTML='<option value="">Semua tahun</option>'+opts;
     $('statusTahun').innerHTML=opts;
     $('filterTahun').value=appConfig.defaultYear||'';
