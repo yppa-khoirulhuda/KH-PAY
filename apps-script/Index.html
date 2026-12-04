@@ -1000,7 +1000,7 @@
 
   <section id="pageEdit" class="panel hidden">
     <h2>Edit Pembayaran</h2>
-    <p class="desc">Cari transaksi yang sudah tersimpan, lalu pilih Edit untuk memperbaiki data.</p>
+    <p class="desc">Cari transaksi yang sudah tersimpan untuk memperbaiki atau menghapus satu rincian pembayaran. Jika satu kwitansi berisi beberapa rincian, tombol Hapus hanya menghapus rincian yang dipilih.</p>
     <div class="filters">
       <div class="field"><label for="editSearch">Cari nama / ID santri</label><input id="editSearch" placeholder="Ketik nama atau ID santri"></div>
       <div class="field"><label for="editDate">Tanggal pembayaran</label><input id="editDate" type="date"></div>
@@ -2443,10 +2443,39 @@ function loadEditablePayments(){
       (!type || x.jenisPembayaran===type)
     );
     if(!filtered.length){$('editList').innerHTML='<p class="desc">Tidak ada transaksi yang cocok.</p>';return;}
-    $('editList').innerHTML='<div class="table-wrap"><table><thead><tr><th>Tanggal</th><th>Nama Santri</th><th>Jenis</th><th>Bulan / Keterangan</th><th>Nominal</th><th>Aksi</th></tr></thead><tbody>'+
-      filtered.map(x=>`<tr><td>${esc(x.tanggalTampil||x.tanggal)}</td><td>${esc(x.namaSantri)}<br><small>${esc(x.idSantri)}</small></td><td>${esc(x.jenisPembayaran)}</td><td>${esc(x.bulan||x.keterangan||'-')}</td><td>${rupiah(x.nominal)}</td><td><button class="btn secondary small" onclick="openPaymentEdit(${Number(x.row)})">Edit</button></td></tr>`).join('')+
+    $('editList').innerHTML='<div class="table-wrap"><table><thead><tr><th>Tanggal</th><th>Nama Santri</th><th>Jenis</th><th>Bulan / Keterangan</th><th>No. Kwitansi</th><th>Nominal</th><th>Aksi</th></tr></thead><tbody>'+
+      filtered.map(x=>`<tr><td>${esc(x.tanggalTampil||x.tanggal)}</td><td>${esc(x.namaSantri)}<br><small>${esc(x.idSantri)}</small></td><td>${esc(x.jenisPembayaran)}</td><td>${esc(x.bulan||x.keterangan||'-')}</td><td><small>${esc(x.nomorKwitansi||'-')}</small></td><td>${rupiah(x.nominal)}</td><td><div class="actions"><button class="btn secondary small" onclick="openPaymentEdit(${Number(x.row)})">Edit</button><button class="btn danger small" onclick="deletePaymentRecord(${Number(x.row)})">Hapus</button></div></td></tr>`).join('')+
       '</tbody></table></div>';
   }).withFailureHandler(e=>$('editList').innerHTML='<p class="status">Gagal memuat transaksi: '+esc(e.message)+'</p>').getEditablePayments();
+}
+function deletePaymentRecord(row){
+  const x=editablePayments.find(a=>Number(a.row)===Number(row));
+  if(!x)return;
+  const detail=x.jenisPembayaran==='Pembayaran Syahriyyah'?(x.bulan||'bulan tidak diketahui'):(x.keterangan||'rincian lainnya');
+  const receipt=x.nomorKwitansi?'No. Kwitansi: '+x.nomorKwitansi:'Nomor kwitansi tidak tercatat';
+  const warning='HAPUS SATU RINCIAN PEMBAYARAN\n\n'+
+    'Santri: '+x.namaSantri+' ('+x.idSantri+')\n'+
+    'Rincian: '+detail+'\n'+
+    'Nominal: '+rupiah(x.nominal)+'\n'+receipt+'\n\n'+
+    'Rincian ini akan dihapus dari riwayat pembayaran dan rekap terkait. '+
+    'Rincian lain pada kwitansi yang sama tidak ikut dihapus.\n\nLanjutkan?';
+  if(!confirm(warning))return;
+
+  const expected={
+    waktuInput:x.waktuInput||'',tanggal:x.tanggal||'',idSantri:x.idSantri||'',
+    nominal:Number(x.nominal)||0,jenisPembayaran:x.jenisPembayaran||'',
+    bulan:x.bulan||'',keterangan:x.keterangan||'',
+    tahunPelajaran:x.tahunPelajaran||'',nomorKwitansi:x.nomorKwitansi||''
+  };
+  $('editList').innerHTML='<p class="hint">Menghapus satu rincian pembayaran...</p>';
+  secureRun().withSuccessHandler(r=>{
+    cancelPaymentEdit();
+    loadEditablePayments();
+    alert(r.message||'Rincian pembayaran berhasil dihapus.');
+  }).withFailureHandler(e=>{
+    loadEditablePayments();
+    alert('Gagal menghapus transaksi: '+e.message);
+  }).deletePayment({row:Number(x.row),expected});
 }
 function openPaymentEdit(row){
   const x=editablePayments.find(a=>Number(a.row)===Number(row));if(!x)return;
