@@ -2273,19 +2273,24 @@ function printIndividualPaymentStatus(id){
   const r=paymentStatusRows.find(x=>String(x.id)===String(id));
   if(!r){alert('Data santri tidak ditemukan. Muat ulang Status Pembayaran.');return;}
   const year=$('statusTahun').value||appConfig.defaultYear||'-';
+  const hasBillData=r.totalTagihan!==null&&r.totalTagihan!==undefined;
   const tariff=Number(r.tarif)||0;
   const months=(r.rincianBulan||[]);
-  const paid=months.reduce((sum,m)=>sum+(Number(m.nominalSyahriyyah)||0),0);
-  const billed=tariff*12;
-  const remaining=tariff<=0?0:Math.max(0,billed-paid);
+  const paid=Number(r.dibayar)||0;
+  const billed=hasBillData?Number(r.totalTagihan)||0:0;
+  const remaining=hasBillData?Number(r.sisaTagihan)||0:0;
   const monthRows=months.map(m=>{
-    const amount=Number(m.nominalSyahriyyah)||0;
-    const status=tariff<=0?'GRATIS':(amount>=tariff?'LUNAS':amount>0?'BELUM LUNAS':'BELUM BAYAR');
-    return `<tr><td>${esc(m.bulan)}</td><td>${status}</td><td class="num">${rupiah(amount)}</td><td class="num">${rupiah(Math.max(0,tariff-amount))}</td></tr>`;
+    const amount=Number(m.nominal)||0;
+    const status=m.status||'Belum Ada Pembayaran';
+    const isDueMonth=hasBillData&&['Lunas','Belum Lunas','Belum Bayar'].includes(status);
+    const monthRemaining=isDueMonth?Math.max(0,tariff-amount):null;
+    return `<tr><td>${esc(m.bulan)}</td><td>${esc(status).toUpperCase()}</td><td class="num">${rupiah(amount)}</td><td class="num">${monthRemaining===null?'—':rupiah(monthRemaining)}</td></tr>`;
   }).join('');
   const logo=document.querySelector('.top .logo')?.src||'';
-  const isFree=tariff<=0;
-  const docTitle=(isFree?'KETERANGAN SANTRI GRATIS':(paid>0?'LAPORAN STATUS PEMBAYARAN':'INFORMASI TUNGGAKAN PEMBAYARAN'));
+  const isFree=r.status==='GRATIS';
+  const docTitle=hasBillData
+    ? (isFree?'KETERANGAN SANTRI GRATIS':'MONITORING TAGIHAN SYAHRIYYAH')
+    : 'RIWAYAT PEMBAYARAN SANTRI';
   const popup=window.open('','_blank','width=900,height=750');
   if(!popup){alert('Izinkan pop-up pada browser agar dokumen dapat dicetak.');return;}
   popup.document.open();
@@ -2309,11 +2314,11 @@ function printIndividualPaymentStatus(id){
   <div class="info">
   <div><b>ID Santri:</b> ${esc(r.id)}</div><div><b>Nama:</b> ${esc(r.nama)}</div>
   <div><b>Unit:</b> ${esc(r.unit)}</div><div><b>Kelas:</b> ${esc(r.kelas)}</div>
-  <div><b>Tarif Syahriyyah / bulan:</b> ${rupiah(tariff)}</div><div><b>Status:</b> ${isFree?'GRATIS':esc(r.status)}</div>
+  <div>${hasBillData?'<b>Tarif Syahriyyah / bulan:</b> '+rupiah(tariff):'<b>Jenis laporan:</b> Penerimaan tercatat tanpa tarif baku'}</div><div><b>Status:</b> ${esc(r.status)}</div>
   </div>
-  <table><thead><tr><th>Bulan</th><th>Status</th><th class="num">Sudah Dibayar</th><th class="num">Sisa Tagihan</th></tr></thead><tbody>${monthRows}</tbody></table>
-  <div class="summary"><div class="sum"><b>Total Tagihan 12 Bulan</b>${rupiah(billed)}</div><div class="sum"><b>Total Sudah Dibayar</b>${rupiah(paid)}</div><div class="sum"><b>Sisa Tagihan</b>${rupiah(remaining)}</div></div>
-  <div class="note">${isFree?'Santri mendapatkan pembebasan biaya Syahriyyah. Tidak ada tagihan Syahriyyah untuk periode ini.':(paid>0?'Dokumen ini merupakan laporan status pembayaran berdasarkan data administrasi yayasan, bukan pengganti kwitansi transaksi.':'Berdasarkan data administrasi yayasan, belum tercatat pembayaran Syahriyyah untuk periode yang ditampilkan.')} Harap simpan dokumen ini sebagai informasi administrasi.</div>
+  <table><thead><tr><th>Bulan</th><th>Status</th><th class="num">Pembayaran Tercatat</th><th class="num">Sisa Tagihan</th></tr></thead><tbody>${monthRows}</tbody></table>
+  <div class="summary"><div class="sum"><b>Total Tagihan Jatuh Tempo</b>${hasBillData?rupiah(billed):'Tidak ditetapkan'}</div><div class="sum"><b>Sudah Terbayar</b>${rupiah(paid)}</div><div class="sum"><b>Sisa Tagihan</b>${hasBillData?rupiah(remaining):'Tidak ditetapkan'}</div></div>
+  <div class="note">${hasBillData?(isFree?'Santri mendapatkan pembebasan biaya Syahriyyah. Tidak ada tagihan untuk periode ini.':'Lunas berarti seluruh bulan yang sudah jatuh tempo pada periode ini telah dibayar. Bulan mendatang yang belum jatuh tempo tidak dihitung sebagai tunggakan.'):'Dokumen ini menampilkan pembayaran yang tercatat. Untuk jenis Lainnya atau Semua Jenis, tarif dan sisa tagihan belum dapat dihitung karena belum ada tarif baku per santri.'} Dokumen ini merupakan informasi administrasi dan bukan pengganti kwitansi transaksi.</div>
   <div class="sign"><div>Pangalengan, ${new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'})}<br>Petugas Administrasi<br><br><br><b>________________________</b></div></div>
   </div>
   <div class="noprint" style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:24px">
@@ -2331,7 +2336,7 @@ function printIndividualPaymentStatus(id){
       return;
     }
     btn.disabled=true;status.textContent='Sedang membuat PDF...';
-    const fileName='Status_Pembayaran_${String(r.id).replace(/[^a-zA-Z0-9_-]/g,'_')}.pdf';
+    const fileName='Monitoring_Tagihan_${String(r.id).replace(/[^a-zA-Z0-9_-]/g,'_')}.pdf';
     const options={
       margin:[10,10,10,10],
       filename:fileName,
