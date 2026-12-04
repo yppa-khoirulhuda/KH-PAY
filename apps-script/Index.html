@@ -684,6 +684,12 @@
     #santriSuggest .santri-suggest-message{
       padding:13px 14px;color:#627268;font-size:12px;line-height:1.5;
     }
+ 
+    .management-section{margin-top:22px;padding:18px;border:1px solid var(--line);border-radius:14px;background:#fbfdfb}
+    .management-section h3{margin:0 0 7px;color:var(--green)}
+    .management-section .hint{line-height:1.55;margin-bottom:13px}
+    #pageManajemen table{min-width:760px}
+    #rateFree{accent-color:var(--green)}
     /* Multi-month payment controls */
     .month-picker{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-top:10px}
     .month-choice{position:relative;min-width:0;border:1px solid #dce7df;border-radius:12px;background:#fff;transition:transform .16s,border-color .16s,box-shadow .16s}
@@ -792,6 +798,7 @@
     <button id="navSantri" onclick="showPage('santri')">♙ Data Santri</button>
     <button id="navStatus" onclick="showPage('status')">◉ Status Pembayaran</button>
     <button id="navQr" onclick="showPage('qr')">▦ QR Santri</button>
+    <button id="navManajemen" class="hidden" onclick="showPage('manajemen')">⚙ Manajemen Pembayaran</button>
     <button id="navUsers" class="hidden" onclick="showPage('users')">♙ Manajemen Pengguna</button>
   </nav>
 
@@ -1001,6 +1008,53 @@
     </div>
   </section>
 
+ 
+  <section id="pageManajemen" class="panel hidden">
+    <h2>Manajemen Pembayaran</h2>
+    <p class="desc">Atur jenis tagihan dan tarif umum yang berlaku untuk seluruh santri aktif. Tarif khusus atau GRATIS dapat diberikan kepada santri tertentu tanpa mengubah tarif santri lainnya.</p>
+    <div class="management-section">
+      <h3>1. Master Jenis Pembayaran</h3>
+      <p class="hint">Tarif umum otomatis berlaku ke semua santri aktif yang tidak memiliki penyesuaian tarif. Gunakan skema Bulanan untuk tagihan rutin seperti Syahriyyah, atau Sekali Bayar untuk ujian, raport, seragam, dan sejenisnya.</p>
+      <form id="paymentTypeForm">
+        <input type="hidden" id="paymentTypeId">
+        <div class="grid">
+          <div class="field"><label for="paymentTypeName">Nama Pembayaran *</label><input id="paymentTypeName" required maxlength="100" placeholder="Contoh: Uang Ujian"></div>
+          <div class="field"><label for="paymentTypeScheme">Skema Tagihan *</label><select id="paymentTypeScheme" required><option value="Sekali Bayar">Sekali Bayar</option><option value="Bulanan">Bulanan</option></select></div>
+          <div class="field"><label for="paymentTypeYear">Tahun Pelajaran *</label><select id="paymentTypeYear" required></select></div>
+          <div class="field"><label for="paymentTypeTariff">Tarif Umum per Santri (Rp) *</label><input id="paymentTypeTariff" type="number" min="0" step="1" value="0" required></div>
+          <div class="field full"><label for="paymentTypeNote">Keterangan</label><input id="paymentTypeNote" maxlength="250" placeholder="Keterangan atau tujuan pembayaran (opsional)"></div>
+        </div>
+        <div class="actions">
+          <button type="submit" class="btn" id="paymentTypeSaveBtn">SIMPAN JENIS PEMBAYARAN</button>
+          <button type="button" class="btn secondary" onclick="resetPaymentTypeForm()">BATAL / BARU</button>
+        </div>
+        <div id="paymentTypeStatus" class="status"></div>
+      </form>
+      <div id="paymentTypesTable" class="tablewrap"><p class="hint">Memuat master jenis pembayaran...</p></div>
+    </div>
+    <div class="management-section">
+      <h3>2. Penyesuaian Tarif Santri</h3>
+      <p class="hint">Isi penyesuaian untuk santri yang tarifnya berbeda. Pilih GRATIS untuk membebaskan tagihan. Jika penyesuaian dihapus, tarif santri kembali mengikuti tarif umum.</p>
+      <form id="studentPaymentRateForm">
+        <input type="hidden" id="studentPaymentRateId">
+        <div class="grid">
+          <div class="field"><label for="ratePaymentType">Jenis Pembayaran *</label><select id="ratePaymentType" required></select></div>
+          <div class="field"><label for="rateStudent">Pilih Santri *</label><select id="rateStudent" required></select></div>
+          <div class="field"><label for="rateAcademicYear">Tahun Pelajaran</label><input id="rateAcademicYear" readonly></div>
+          <div class="field"><label for="rateSpecialAmount">Tarif Khusus (Rp)</label><input id="rateSpecialAmount" type="number" min="0" step="1" value="0"></div>
+          <div class="field full"><label><input id="rateFree" type="checkbox" style="width:auto;margin-right:7px"> GRАTISKAN pembayaran ini untuk santri terpilih</label></div>
+          <div class="field full"><label for="rateNote">Alasan / Keterangan</label><input id="rateNote" maxlength="250" placeholder="Contoh: Beasiswa, keringanan, kebijakan yayasan"></div>
+        </div>
+        <div class="actions">
+          <button type="submit" class="btn" id="studentRateSaveBtn">SIMPAN TARIF KHUSUS</button>
+          <button type="button" class="btn secondary" onclick="resetStudentPaymentRateForm()">BATAL / BARU</button>
+        </div>
+        <div id="studentPaymentRateStatus" class="status"></div>
+      </form>
+      <div id="studentPaymentRatesTable" class="tablewrap"><p class="hint">Belum ada penyesuaian tarif.</p></div>
+    </div>
+  </section>
+
   <section id="pageUsers" class="panel hidden">
     <h2>Manajemen Pengguna KH PAY</h2>
     <p class="desc">Khusus Admin Utama. Buat akun, tentukan peran, dan aktifkan atau nonaktifkan akses pengguna.</p>
@@ -1079,7 +1133,7 @@ function logoutKH(){const t=KH_TOKEN;KH_TOKEN='';KH_CURRENT_USER=null;sessionSto
 document.getElementById('loginForm').addEventListener('submit',async e=>{e.preventDefault();const b=$('loginBtn');b.disabled=true;$('loginMessage').textContent='Memeriksa akun...';try{await loginKH($('loginEmail').value,$('loginPassword').value);$('loginPassword').value='';$('loginMessage').textContent='';loadAppConfig();loadDashboard();}catch(err){$('loginMessage').textContent=err.message||String(err);}finally{b.disabled=false;}});
 
 function showPage(page){
-  ['dashboard','pembayaran','edit','laporan','santri','status','qr','users'].forEach(p=>{
+  ['dashboard','pembayaran','edit','laporan','santri','status','qr','manajemen','users'].forEach(p=>{
     const pageEl=$('page'+p[0].toUpperCase()+p.slice(1));
     const navEl=$('nav'+p[0].toUpperCase()+p.slice(1));
     if(pageEl) pageEl.classList.toggle('hidden',p!==page);
@@ -1092,11 +1146,13 @@ function showPage(page){
   if(page==='santri')loadStudents();
   if(page==='status'){loadStatusClassOptions();loadPaymentStatus();}
   if(page==='qr'){loadQrDirectory();}
+  if(page==='manajemen'){loadPaymentManagement();}
   if(page==='users'){loadKHUsers();}
 }
 function applyRoleUI(user){
   const isRoot=user.role==='Admin Utama';
   $('navUsers').classList.toggle('hidden',!isRoot);
+  $('navManajemen').classList.toggle('hidden',!['Admin Utama','Admin Yayasan'].includes(user.role));
   // Peran unit hanya melihat data unitnya; Kepala Unit bersifat pemantauan.
   if(user.role==='Kepala Unit'){
     ['navPembayaran','navEdit'].forEach(id=>$(id).classList.add('hidden'));
@@ -1111,6 +1167,113 @@ function updateUserRoleFields(){
   $('userUnitField').classList.toggle('hidden',!unitRole);
 }
 $('userRole')?.addEventListener('change',updateUserRoleFields);
+
+let paymentManagementData={types:[],rates:[],students:[],years:[],defaultYear:''};
+function loadPaymentManagement(){
+  $('paymentTypesTable').innerHTML='<p class="hint">Memuat jenis pembayaran...</p>';
+  $('studentPaymentRatesTable').innerHTML='<p class="hint">Memuat penyesuaian tarif...</p>';
+  secureRun().withSuccessHandler(data=>{
+    paymentManagementData=data||{types:[],rates:[],students:[],years:[],defaultYear:''};
+    const years=paymentManagementData.years||[];
+    $('paymentTypeYear').innerHTML=years.map(y=>'<option value="'+esc(y)+'">'+esc(y)+'</option>').join('');
+    $('paymentTypeYear').value=paymentManagementData.defaultYear||'';
+    $('ratePaymentType').innerHTML=(paymentManagementData.types||[]).map(t=>'<option value="'+esc(t.id)+'">'+esc(t.nama)+' — '+esc(t.tahunPelajaran)+'</option>').join('');
+    $('rateStudent').innerHTML='<option value="">Pilih santri</option>'+(paymentManagementData.students||[]).map(s=>'<option value="'+esc(s.id)+'">'+esc(s.nama)+' · '+esc(s.unit)+' · '+esc(s.kelas)+'</option>').join('');
+    renderPaymentManagementTables();
+    updateRateAcademicYear();
+  }).withFailureHandler(err=>{
+    $('paymentTypeStatus').textContent='Gagal memuat manajemen pembayaran: '+(err.message||err);
+    $('paymentTypesTable').innerHTML='<p class="status">Gagal memuat data.</p>';
+  }).getPaymentManagementData();
+}
+function renderPaymentManagementTables(){
+  const types=paymentManagementData.types||[];
+  if(!types.length)$('paymentTypesTable').innerHTML='<p class="desc">Belum ada jenis pembayaran.</p>';
+  else $('paymentTypesTable').innerHTML='<table><thead><tr><th>Nama Pembayaran</th><th>Skema</th><th>Tahun</th><th>Tarif Umum</th><th>Status</th><th>Aksi</th></tr></thead><tbody>'+
+    types.map(t=>'<tr><td><b>'+esc(t.nama)+'</b><br><small>'+esc(t.keterangan||'')+'</small></td><td>'+esc(t.skema)+'</td><td>'+esc(t.tahunPelajaran)+'</td><td>'+rupiah(t.tarifUmum)+'</td><td>'+esc(t.status)+'</td><td><div class="actions"><button type="button" class="btn secondary small" onclick="editPaymentType(\''+esc(t.id)+'\')">Edit</button><button type="button" class="btn '+(t.status==='Aktif'?'danger':'secondary')+' small" onclick="togglePaymentType(\''+esc(t.id)+'\',\''+(t.status==='Aktif'?'Nonaktif':'Aktif')+'\')">'+(t.status==='Aktif'?'Nonaktifkan':'Aktifkan')+'</button></div></td></tr>').join('')+'</tbody></table>';
+  const rates=paymentManagementData.rates||[];
+  if(!rates.length)$('studentPaymentRatesTable').innerHTML='<p class="desc">Belum ada penyesuaian tarif khusus. Semua santri mengikuti tarif umum masing-masing jenis pembayaran.</p>';
+  else $('studentPaymentRatesTable').innerHTML='<table><thead><tr><th>Santri</th><th>Jenis Pembayaran</th><th>Tahun</th><th>Tarif</th><th>Status</th><th>Keterangan</th><th>Aksi</th></tr></thead><tbody>'+
+    rates.map(r=>'<tr><td><b>'+esc(r.namaSantri)+'</b><br><small>'+esc(r.idSantri)+'</small></td><td>'+esc(r.namaPembayaran)+'</td><td>'+esc(r.tahunPelajaran)+'</td><td>'+rupiah(r.tarif)+'</td><td>'+esc(r.statusTarif)+'</td><td>'+esc(r.keterangan||'-')+'</td><td><div class="actions"><button type="button" class="btn secondary small" onclick="editStudentPaymentRate(\''+esc(r.id)+'\')">Edit</button><button type="button" class="btn danger small" onclick="removeStudentPaymentRate(\''+esc(r.id)+'\')">Hapus</button></div></td></tr>').join('')+'</tbody></table>';
+}
+function resetPaymentTypeForm(){
+  $('paymentTypeForm').reset();$('paymentTypeId').value='';
+  $('paymentTypeYear').value=paymentManagementData.defaultYear||'';
+  $('paymentTypeTariff').value='0';$('paymentTypeSaveBtn').textContent='SIMPAN JENIS PEMBAYARAN';
+  $('paymentTypeStatus').textContent='';
+}
+function editPaymentType(id){
+  const t=(paymentManagementData.types||[]).find(x=>x.id===id);if(!t)return;
+  $('paymentTypeId').value=t.id;$('paymentTypeName').value=t.nama;
+  $('paymentTypeScheme').value=t.skema;$('paymentTypeYear').value=t.tahunPelajaran;
+  $('paymentTypeTariff').value=t.tarifUmum;$('paymentTypeNote').value=t.keterangan||'';
+  $('paymentTypeSaveBtn').textContent='SIMPAN PERUBAHAN JENIS';
+  $('paymentTypeStatus').textContent='Mengedit '+t.nama+'.';
+  $('paymentTypeForm').scrollIntoView({behavior:'smooth',block:'center'});
+}
+function savePaymentTypeForm(e){
+  e.preventDefault();
+  const d={id:$('paymentTypeId').value,nama:$('paymentTypeName').value.trim(),
+    skema:$('paymentTypeScheme').value,tahunPelajaran:$('paymentTypeYear').value,
+    tarifUmum:$('paymentTypeTariff').value,keterangan:$('paymentTypeNote').value.trim(),status:'Aktif'};
+  $('paymentTypeSaveBtn').disabled=true;$('paymentTypeStatus').textContent='Menyimpan jenis pembayaran...';
+  secureRun().withSuccessHandler(r=>{
+    $('paymentTypeStatus').textContent=r.message;resetPaymentTypeForm();loadPaymentManagement();
+  }).withFailureHandler(err=>{
+    $('paymentTypeStatus').textContent='Gagal: '+(err.message||err);$('paymentTypeSaveBtn').disabled=false;
+  }).savePaymentType(d);
+}
+function togglePaymentType(id,status){
+  if(!confirm('Ubah status jenis pembayaran menjadi '+status+'?'))return;
+  secureRun().withSuccessHandler(r=>{loadPaymentManagement();$('paymentTypeStatus').textContent=r.message;})
+    .withFailureHandler(err=>alert(err.message||err)).setPaymentTypeStatus(id,status);
+}
+function updateRateAcademicYear(){
+  const t=(paymentManagementData.types||[]).find(x=>x.id===$('ratePaymentType').value);
+  $('rateAcademicYear').value=t?t.tahunPelajaran:'';
+}
+$('ratePaymentType')?.addEventListener('change',updateRateAcademicYear);
+$('rateFree')?.addEventListener('change',()=>{
+  const free=$('rateFree').checked;
+  $('rateSpecialAmount').disabled=free;
+  if(free)$('rateSpecialAmount').value='0';
+});
+function resetStudentPaymentRateForm(){
+  $('studentPaymentRateForm').reset();$('studentPaymentRateId').value='';
+  $('rateSpecialAmount').disabled=false;$('rateSpecialAmount').value='0';
+  $('studentPaymentRateStatus').textContent='';updateRateAcademicYear();
+  $('studentRateSaveBtn').textContent='SIMPAN TARIF KHUSUS';
+}
+function editStudentPaymentRate(id){
+  const r=(paymentManagementData.rates||[]).find(x=>x.id===id);if(!r)return;
+  $('studentPaymentRateId').value=r.id;$('ratePaymentType').value=r.idPembayaran;
+  $('rateStudent').value=r.idSantri;$('rateAcademicYear').value=r.tahunPelajaran;
+  $('rateSpecialAmount').value=r.tarif;$('rateNote').value=r.keterangan||'';
+  $('rateFree').checked=r.statusTarif==='GRATIS';$('rateSpecialAmount').disabled=$('rateFree').checked;
+  $('studentRateSaveBtn').textContent='SIMPAN PERUBAHAN TARIF';
+  $('studentPaymentRateStatus').textContent='Mengedit tarif '+r.namaPembayaran+' untuk '+r.namaSantri+'.';
+  $('studentPaymentRateForm').scrollIntoView({behavior:'smooth',block:'center'});
+}
+function saveStudentPaymentRateForm(e){
+  e.preventDefault();
+  const d={idSantri:$('rateStudent').value,idPembayaran:$('ratePaymentType').value,
+    tahunPelajaran:$('rateAcademicYear').value,tarif:$('rateSpecialAmount').value,
+    gratis:$('rateFree').checked,keterangan:$('rateNote').value.trim()};
+  if(!d.idSantri||!d.idPembayaran){$('studentPaymentRateStatus').textContent='Pilih santri dan jenis pembayaran.';return;}
+  $('studentRateSaveBtn').disabled=true;$('studentPaymentRateStatus').textContent='Menyimpan penyesuaian tarif...';
+  secureRun().withSuccessHandler(r=>{
+    $('studentPaymentRateStatus').textContent=r.message;resetStudentPaymentRateForm();loadPaymentManagement();
+  }).withFailureHandler(err=>{
+    $('studentPaymentRateStatus').textContent='Gagal: '+(err.message||err);$('studentRateSaveBtn').disabled=false;
+  }).saveStudentPaymentRate(d);
+}
+function removeStudentPaymentRate(id){
+  if(!confirm('Hapus penyesuaian tarif ini? Santri akan kembali menggunakan tarif umum.'))return;
+  secureRun().withSuccessHandler(r=>{loadPaymentManagement();$('studentPaymentRateStatus').textContent=r.message;})
+    .withFailureHandler(err=>alert(err.message||err)).deleteStudentPaymentRate(id);
+}
+$('paymentTypeForm')?.addEventListener('submit',savePaymentTypeForm);
+$('studentPaymentRateForm')?.addEventListener('submit',saveStudentPaymentRateForm);
 function loadKHUsers(){
   $('usersTable').textContent='Memuat daftar pengguna...';
   secureRun().withSuccessHandler(rows=>{
