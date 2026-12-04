@@ -1660,8 +1660,8 @@ function loadReport(){
     $('reportCount').textContent=Number(d.count||0).toLocaleString('id-ID');
     $('reportTotal').textContent=rupiah(d.total);
     if(!d.rows.length){$('reportTable').innerHTML='<p class="desc">Belum ada transaksi untuk filter ini.</p>';return;}
-    $('reportTable').innerHTML='<table id="reportData"><thead><tr><th>Tanggal</th><th>Tahun Pelajaran</th><th>Santri</th><th>Unit / Kelas</th><th>Jenis</th><th>Detail</th><th>Nominal</th><th>Metode</th><th>Penerima</th></tr></thead><tbody>'+
-      d.rows.map(r=>`<tr><td>${esc(r.tanggal||'-')}</td><td>${esc(r.tahunPelajaran)}</td><td>${esc(r.nama)}<br><small>${esc(r.id)}</small></td><td>${esc(r.unit)}<br>${esc(r.kelas)}</td><td>${esc(r.jenis)}</td><td>${esc(r.bulan||r.keterangan)}</td><td>${rupiah(r.nominal)}</td><td>${esc(r.metode)}</td><td>${esc(r.penerima)}</td></tr>`).join('')+'</tbody></table>'
+    $('reportTable').innerHTML='<table id="reportData"><thead><tr><th>Tanggal</th><th>No. Kwitansi</th><th>Tahun Pelajaran</th><th>Santri</th><th>Unit / Kelas</th><th>Jenis</th><th>Detail</th><th>Nominal</th><th>Metode</th><th>Penerima</th></tr></thead><tbody>'+
+      d.rows.map(r=>`<tr><td>${esc(r.tanggal||'-')}</td><td>${esc(r.nomorKwitansi||'-')}</td><td>${esc(r.tahunPelajaran)}</td><td>${esc(r.nama)}<br><small>${esc(r.id)}</small></td><td>${esc(r.unit)}<br>${esc(r.kelas)}</td><td>${esc(r.jenis)}</td><td>${esc(r.bulan||r.keterangan)}</td><td>${rupiah(r.nominal)}</td><td>${esc(r.metode)}</td><td>${esc(r.penerima)}</td></tr>`).join('')+'</tbody></table>'
     filterReportStudentRows();
   }).withFailureHandler(e=>$('reportTable').textContent='Gagal memuat laporan: '+e.message).getReportData(f);
 }
