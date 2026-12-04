@@ -69,6 +69,7 @@
     #pageStatus .status-pill.unpaid{background:#fbe9e8;color:#a33b32}
     #pageStatus .status-pill.free{background:#eaf2ec;color:#176b42}
     #pageStatus .status-pill.due{background:#f0f3f1;color:#65746a}
+#pageStatus .status-pill.prepaid{background:#e8f0fb;color:#315e91}
     @media(max-width:900px){#pageStatus .monitoring-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
     @media(max-width:560px){#pageStatus .monitoring-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
@@ -1070,7 +1071,7 @@
       <div class="field"><label for="statusKelas">Kelas</label><select id="statusKelas"><option value="">Semua kelas</option></select></div>
       <div class="field"><label for="statusBulan">Bulan</label><select id="statusBulan"><option value="">Semua bulan</option><option>Juli</option><option>Agustus</option><option>September</option><option>Oktober</option><option>November</option><option>Desember</option><option>Januari</option><option>Februari</option><option>Maret</option><option>April</option><option>Mei</option><option>Juni</option></select></div>
       <div class="field"><label for="statusJenis">Jenis Pembayaran</label><select id="statusJenis"><option value="Pembayaran Syahriyyah">Pembayaran Syahriyyah</option><option value="Lainnya">Lainnya</option><option value="">Semua jenis</option></select></div>
-      <div class="field"><label for="statusBayar">Status Tagihan</label><select id="statusBayar"><option value="">Semua Status</option><option value="LUNAS">Lunas</option><option value="PARTIAL">Belum Lunas</option><option value="UNPAID">Belum Bayar</option><option value="NOT_DUE">Belum Jatuh Tempo</option><option value="GRATIS">Gratis</option><option value="HAS_TX">Ada Pembayaran</option><option value="NO_TX">Belum Ada Pembayaran</option></select></div>
+      <div class="field"><label for="statusBayar">Status Tagihan</label><select id="statusBayar"><option value="">Semua Status</option><option value="LUNAS">Lunas</option><option value="PARTIAL">Belum Lunas</option><option value="UNPAID">Belum Bayar</option><option value="NOT_DUE">Belum Jatuh Tempo</option><option value="PREPAID">Dibayar di Muka</option><option value="GRATIS">Gratis</option><option value="HAS_TX">Ada Pembayaran</option><option value="NO_TX">Belum Ada Pembayaran</option></select></div>
     </div>
     <div class="actions"><button class="btn" onclick="loadPaymentStatus()">Tampilkan Status</button><button class="btn secondary" onclick="resetPaymentStatusFilters()">Reset Filter</button><button class="btn secondary" onclick="printPaymentStatus()">Cetak</button></div>
     <div class="cards monitoring-kpis">
@@ -1080,6 +1081,7 @@
       <div class="stat" id="statusUnpaidCard"><span>Belum Bayar</span><strong id="statusUnpaid">0</strong></div>
       <div class="stat" id="statusBilledCard"><span id="statusBilledLabel">Total Tagihan Jatuh Tempo</span><strong id="statusBilled">Rp 0</strong></div>
       <div class="stat"><span id="statusAmountLabel">Sudah Terbayar</span><strong id="statusAmount">Rp 0</strong></div>
+      <div class="stat" id="statusAdvanceCard"><span>Total Dibayar di Muka</span><strong id="statusAdvance">Rp 0</strong></div>
       <div class="stat" id="statusRemainingCard"><span id="statusRemainingLabel">Sisa Tagihan</span><strong id="statusRemaining">Rp 0</strong></div>
     </div>
     <p id="statusExplanation" class="hint"></p>
@@ -2201,11 +2203,13 @@ function loadPaymentStatus(){
     $('statusPartialCard').style.display=hasBillData?'':'none';
     $('statusUnpaidCard').style.display=hasBillData?'':'none';
     $('statusBilledCard').style.display=hasBillData?'':'none';
+    $('statusAdvanceCard').style.display=hasBillData?'':'none';
     $('statusRemainingCard').style.display=hasBillData?'':'none';
     $('statusBilledLabel').textContent='Total Tagihan Jatuh Tempo';
     $('statusBilled').textContent=hasBillData?rupiah(d.totalTagihan):'Tidak ditetapkan';
     $('statusAmountLabel').textContent=hasBillData?'Sudah Terbayar':'Nominal Penerimaan Tercatat';
     $('statusAmount').textContent=rupiah(d.totalDibayar);
+    $('statusAdvance').textContent=hasBillData?rupiah(d.totalDibayarDimuka):'—';
     $('statusRemainingLabel').textContent='Sisa Tagihan';
     $('statusRemaining').textContent=hasBillData?rupiah(d.totalSisaTagihan):'Tidak ditetapkan';
     $('statusPartial').textContent=Number(d.belumLunas||0).toLocaleString('id-ID');
@@ -2225,6 +2229,7 @@ function renderPaymentStatus(){
       case 'PARTIAL': matchStatus=r.status==='Belum Lunas'; break;
       case 'UNPAID': matchStatus=r.status==='Belum Bayar'; break;
       case 'NOT_DUE': matchStatus=r.status==='Belum Jatuh Tempo'; break;
+      case 'PREPAID': matchStatus=r.status==='Dibayar di Muka'||r.status==='Pembayaran di Muka (Parsial)'; break;
       case 'GRATIS': matchStatus=r.status==='GRATIS'; break;
       case 'HAS_TX': matchStatus=r.status==='Ada Pembayaran'||r.status==='Sudah Bayar'; break;
       case 'NO_TX': matchStatus=r.status==='Belum Ada Pembayaran'; break;
@@ -2236,12 +2241,13 @@ function renderPaymentStatus(){
   const partialCount=rows.filter(r=>r.status==='Belum Lunas').length;
   const unpaidCount=rows.filter(r=>r.status==='Belum Bayar').length;
   const notDueCount=rows.filter(r=>r.status==='Belum Jatuh Tempo').length;
+  const prepaidCount=rows.filter(r=>r.status==='Dibayar di Muka'||r.status==='Pembayaran di Muka (Parsial)').length;
   const freeCount=rows.filter(r=>r.status==='GRATIS').length;
   const hasPaymentCount=rows.filter(r=>r.status==='Ada Pembayaran'||r.status==='Sudah Bayar').length;
   const noPaymentCount=rows.filter(r=>r.status==='Belum Ada Pembayaran').length;
   const hasBillData=$('statusJenis').value==='Pembayaran Syahriyyah';
   $('statusListCaption').textContent=hasBillData
-    ? `Menampilkan ${rows.length} santri: ${paidCount} lunas, ${partialCount} belum lunas, ${unpaidCount} belum bayar, ${notDueCount} belum jatuh tempo, ${freeCount} gratis.`
+    ? `Menampilkan ${rows.length} santri: ${paidCount} lunas, ${partialCount} belum lunas, ${unpaidCount} belum bayar, ${prepaidCount} dibayar di muka, ${notDueCount} belum jatuh tempo, ${freeCount} gratis.`
     : `Menampilkan ${rows.length} santri: ${hasPaymentCount} memiliki pembayaran tercatat, ${noPaymentCount} belum ada transaksi.`;
 
   if(!rows.length){
@@ -2261,12 +2267,13 @@ function renderPaymentStatus(){
     const statusClass=r.status==='Lunas'||r.status==='Ada Pembayaran'||r.status==='Sudah Bayar'
       ?'paid':r.status==='Belum Lunas'?'partial'
         :r.status==='GRATIS'?'free'
-          :r.status==='Belum Jatuh Tempo'?'due':'unpaid';
+        :(r.status==='Dibayar di Muka'?'paid':r.status==='Pembayaran di Muka (Parsial)'?'partial'
+          :r.status==='Belum Jatuh Tempo'?'due':'unpaid');
     const tariffText=r.tarif===null||r.tarif===undefined?'—':rupiah(r.tarif);
     const billedText=r.totalTagihan===null||r.totalTagihan===undefined?'—':rupiah(r.totalTagihan);
     const remainingText=r.sisaTagihan===null||r.sisaTagihan===undefined?'—':rupiah(r.sisaTagihan);
     const periodText=r.bulanDitagihkan>0?`${r.bulanLunas||0}/${r.bulanDitagihkan} bulan lunas`:'';
-    return `<tr><td>${i+1}</td><td><b>${esc(r.nama)}</b><br><small>${esc(r.id)}</small></td><td>${esc(r.unit)}<br><small>${esc(r.kelas)}</small></td><td>${tariffText}</td><td>${billedText}${periodText?'<br><small>'+periodText+'</small>':''}</td><td><b>${rupiah(r.dibayar)}</b></td><td><b>${remainingText}</b></td><td><span class="status-pill ${statusClass}">${esc(r.status)}</span></td><td><details class="month-details"><summary>Lihat Juli–Juni</summary><div class="month-grid">${monthDetails}</div></details><button type="button" class="btn secondary small" style="margin-top:8px" onclick="printIndividualPaymentStatus('${esc(r.id)}')">Cetak Status</button></td></tr>`;
+    return `<tr><td>${i+1}</td><td><b>${esc(r.nama)}</b><br><small>${esc(r.id)}</small></td><td>${esc(r.unit)}<br><small>${esc(r.kelas)}</small></td><td>${tariffText}</td><td>${billedText}${periodText?'<br><small>'+periodText+'</small>':''}</td><td><b>${rupiah(r.dibayar)}</b>${Number(r.dibayarDimuka)>0?'<br><small>Di muka: '+rupiah(r.dibayarDimuka)+'</small>':''}</td><td><b>${remainingText}</b></td><td><span class="status-pill ${statusClass}">${esc(r.status)}</span></td><td><details class="month-details"><summary>Lihat Juli–Juni</summary><div class="month-grid">${monthDetails}</div></details><button type="button" class="btn secondary small" style="margin-top:8px" onclick="printIndividualPaymentStatus('${esc(r.id)}')">Cetak Status</button></td></tr>`;
   }).join('')+'</tbody></table>';
 }
 
